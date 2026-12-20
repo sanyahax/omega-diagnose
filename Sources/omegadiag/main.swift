@@ -138,6 +138,7 @@ do {
     switch command {
     case "info":
         print(session.idStrings.isEmpty ? "Keine Kennung gemeldet." : session.idStrings.joined(separator: "\n"))
+        if !session.idStrings.isEmpty, !Vehicle.isVerified(idStrings: session.idStrings) { print(Vehicle.unverifiedNotice) }
     case "dtc":
         let faults = try Motronic15.readFaults(session)
         if faults.isEmpty { print("Fehlerspeicher leer.") }

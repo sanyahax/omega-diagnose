@@ -34,7 +34,7 @@ final class PadModel: ObservableObject {
 
     /// The title line: the car's name once its control unit was recognised.
     var title: String {
-        (status == .connected ? Vehicle.name(idStrings: idStrings) : nil) ?? "OPEL OMEGA"
+        status == .connected ? Vehicle.title(idStrings: idStrings) : "OPEL OMEGA"
     }
 
     private static func makeSession(_ port: Port) throws -> DiagnosticSession {

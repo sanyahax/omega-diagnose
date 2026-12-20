@@ -64,7 +64,7 @@ struct TitleBar: View {
 
     private var title: String {
         guard model.status == .connected else { return "OPEL OMEGA" }
-        return Vehicle.name(idStrings: model.idStrings) ?? "OPEL OMEGA"
+        return Vehicle.title(idStrings: model.idStrings)
     }
 }
 
@@ -146,7 +146,8 @@ struct ConnectionBar: View {
         case .connected:
             let id = Vehicle.identification(idStrings: model.idStrings).joined(separator: " · ")
             let simulated = model.isSimulation ? " (Simulation, erfundene Werte)" : ""
-            return "Verbunden" + simulated + (id.isEmpty ? "" : " – " + id)
+            let unverified = Vehicle.isVerified(idStrings: model.idStrings) ? "" : "\n" + Vehicle.unverifiedNotice
+            return "Verbunden" + simulated + (id.isEmpty ? "" : " – " + id) + unverified
         case .failed(let message):
             return message
         }

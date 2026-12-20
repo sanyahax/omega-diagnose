@@ -158,7 +158,8 @@ struct StatusPanel: View {
             return message
         case .connected:
             let id = Vehicle.identification(idStrings: model.idStrings).joined(separator: " · ")
-            return (model.isSimulation ? "Simulation, erfundene Werte" : "Am Auto") + (id.isEmpty ? "" : "\n" + id)
+            let unverified = Vehicle.isVerified(idStrings: model.idStrings) ? "" : "\n" + Vehicle.unverifiedNotice
+            return (model.isSimulation ? "Simulation, erfundene Werte" : "Am Auto") + (id.isEmpty ? "" : "\n" + id) + unverified
         default:
             return model.isSimulation
                 ? "Erfundene Werte, ohne Auto."

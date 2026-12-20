@@ -19,6 +19,23 @@ public enum Vehicle {
         }?.name
     }
 
+    /// Whether the readings and learned values were checked against this control unit.
+    ///
+    /// They are read from fixed memory addresses, which were only confirmed for the
+    /// units in the table above. Another Motronic 1.5 answers the same requests, but
+    /// its software may keep the values elsewhere.
+    public static func isVerified(idStrings: [String]) -> Bool { name(idStrings: idStrings) != nil }
+
+    /// The title line for a connected control unit: the car when it is known,
+    /// otherwise a neutral name, because the unit never reports the model.
+    public static func title(idStrings: [String]) -> String { name(idStrings: idStrings) ?? unknownTitle }
+
+    public static let unknownTitle = "OPEL MOTRONIC"
+
+    /// Shown wherever values of a unit outside the table are displayed.
+    public static let unverifiedNotice =
+        "Steuergerät nicht geprüft: Kennung und Fehlerspeicher stimmen, Messwerte und Lernwerte können falsch sein."
+
     /// The identification in the form printed on the control unit's label.
     ///
     /// The Motronic 1.5 sends the digits of each number back to front

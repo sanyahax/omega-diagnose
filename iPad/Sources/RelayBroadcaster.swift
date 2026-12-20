@@ -33,7 +33,7 @@ final class RelayBroadcaster: NSObject, ObservableObject, CBPeripheralManagerDel
             .throttle(for: .milliseconds(500), scheduler: DispatchQueue.main, latest: true)
             .sink { [weak self] status, readings, ids in
                 self?.send(RelayFrame(state: status.relayState,
-                                      title: status == .connected ? Vehicle.name(idStrings: ids) : nil,
+                                      title: status == .connected ? Vehicle.title(idStrings: ids) : nil,
                                       readings: readings.map(RelayReading.init)))
             }
     }

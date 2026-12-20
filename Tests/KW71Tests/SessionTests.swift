@@ -287,4 +287,15 @@ final class VehicleTests: XCTestCase {
         XCTAssertEqual(Vehicle.identification(idStrings: ["SIMULIERT M1.5"]), ["SIMULIERT M1.5"])
         XCTAssertNil(Vehicle.name(idStrings: ["1234"]))
     }
+
+    func testAnUnknownUnitGetsANeutralTitleAndCountsAsUnverified() {
+        // Bosch 0 261 200 372, a number another C20NE unit could report.
+        let other = ["2730021620"]
+        XCTAssertEqual(Vehicle.title(idStrings: other), "OPEL MOTRONIC")
+        XCTAssertFalse(Vehicle.isVerified(idStrings: other))
+        XCTAssertEqual(Vehicle.identification(idStrings: other), ["Bosch 0 261 200 372"])
+        let omega = ["8630021620", "4407537621", "05615309GG"]
+        XCTAssertEqual(Vehicle.title(idStrings: omega), "OPEL OMEGA A 2.0i")
+        XCTAssertTrue(Vehicle.isVerified(idStrings: omega))
+    }
 }
