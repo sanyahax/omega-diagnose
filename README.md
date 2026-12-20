@@ -60,6 +60,10 @@ iPad und iPhone: siehe [iPad/README.md](iPad/README.md).
 Titel und Zahlen benutzen die erste Schriftdatei im Ordner `iPad/Shared/Fonts`. Gedacht ist Eurostile Bold Extended;
 die Datei liegt aus Lizenzgründen nicht bei. Ohne sie nehmen die Programme die Systemschrift.
 
+## Lizenz
+
+Alle Rechte vorbehalten. Ansehen und privater Gebrauch am eigenen Fahrzeug sind erlaubt; Weitergabe, eigene Apps auf dieser Grundlage und kommerzielle Nutzung nur mit Zustimmung. Einzelheiten in [LICENSE](LICENSE).
+
 ## Hinweise
 
 - Benutzung auf eigene Gefahr. Das Programm liest überwiegend; „Fehlerspeicher löschen“ schreibt ins Steuergerät und fragt vorher nach.
