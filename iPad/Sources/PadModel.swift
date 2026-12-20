@@ -105,7 +105,7 @@ final class PadModel: ObservableObject {
                     self.faultMessage = nil
                 }
             } catch KW71Error.rejected {
-                DispatchQueue.main.async { self.faultMessage = "Das Steuergerät hat die Abfrage abgelehnt." }
+                DispatchQueue.main.async { self.faultMessage = L("Das Steuergerät hat die Abfrage abgelehnt.") }
             } catch {
                 drop(error)
             }
@@ -122,7 +122,7 @@ final class PadModel: ObservableObject {
                     self.learnedMessage = nil
                 }
             } catch KW71Error.rejected {
-                DispatchQueue.main.async { self.learnedMessage = "Das Steuergerät hat die Abfrage abgelehnt." }
+                DispatchQueue.main.async { self.learnedMessage = L("Das Steuergerät hat die Abfrage abgelehnt.") }
             } catch {
                 drop(error)
             }
@@ -134,9 +134,9 @@ final class PadModel: ObservableObject {
             guard let session else { return }
             do {
                 try session.clearDTC()
-                DispatchQueue.main.async { self.faultMessage = "Fehlerspeicher gelöscht." }
+                DispatchQueue.main.async { self.faultMessage = L("Fehlerspeicher gelöscht.") }
             } catch KW71Error.rejected {
-                DispatchQueue.main.async { self.faultMessage = "Das Steuergerät hat das Löschen abgelehnt." }
+                DispatchQueue.main.async { self.faultMessage = L("Das Steuergerät hat das Löschen abgelehnt.") }
             } catch {
                 drop(error)
                 return
@@ -163,13 +163,13 @@ final class PadModel: ObservableObject {
     }
 
     private func reconnect(_ session: DiagnosticSession, after error: Error) -> Bool {
-        appendLog("Verbindung verloren: \(error)")
+        appendLog(L("Verbindung verloren: %@", "\(error)"))
         DispatchQueue.main.async { if self.status == .connected { self.status = .connecting } }
         var last = error
         for attempt in 1...3 {
             Thread.sleep(forTimeInterval: 1)
             if stop.value { return false }
-            appendLog("Verbinde neu, Versuch \(attempt) von 3 …")
+            appendLog(L("Verbinde neu, Versuch %@ von 3 …", "\(attempt)"))
             do {
                 try session.connect()
                 DispatchQueue.main.async { if self.status == .connecting { self.status = .connected } }
@@ -185,7 +185,7 @@ final class PadModel: ObservableObject {
     private func drop(_ error: Error) {
         session = nil
         let message = "\(error)"
-        appendLog("FEHLER  " + message)
+        appendLog(L("FEHLER  ") + message)
         DispatchQueue.main.async { self.status = .failed(message) }
     }
 

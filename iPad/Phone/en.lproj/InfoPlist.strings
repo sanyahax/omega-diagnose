@@ -1,0 +1,2 @@
+/* Shown when iOS asks for Bluetooth access. */
+"NSBluetoothAlwaysUsageDescription" = "Receives the live values from the iPad at the diagnostic connector.";

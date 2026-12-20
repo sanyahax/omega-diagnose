@@ -1,0 +1,2 @@
+/* Shown when iOS asks for Bluetooth access. */
+"NSBluetoothAlwaysUsageDescription" = "Empfängt die Messwerte vom iPad am Diagnosestecker.";

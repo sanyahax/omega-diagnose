@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="README.md">Deutsch</a> · <a href="README.en.md">English</a> · <a href="README.ru.md">Русский</a>
+</p>
+
+<p align="center">
   <img src="docs/icon.png" width="128" alt="Omega Diagnose">
 </p>
 
@@ -77,6 +81,7 @@ Wer ein solches Fahrzeug ausliest, kann die gemeldete Kennung als Issue einreich
 - Lernwerte als Rohbytes lesen
 - Protokoll der Kommunikation mitschreiben
 - Simulation ohne Auto
+- Oberfläche auf Deutsch, Englisch und Russisch (folgt der Systemsprache; die Kommandozeile spricht nur Deutsch)
 
 ## Bestandteile
 

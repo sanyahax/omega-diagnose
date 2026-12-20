@@ -56,11 +56,11 @@ final class AppModel: ObservableObject {
     func connect() {
         guard !isBusy else { return }
         guard let addressValue = UInt8(address, radix: 16), addressValue < 0x80 else {
-            status = .failed("Die Adresse muss eine Hex-Zahl zwischen 00 und 7F sein.")
+            status = .failed(L("Die Adresse muss eine Hex-Zahl zwischen 00 und 7F sein."))
             return
         }
         guard let baudValue = Int(baud), baudValue > 0 else {
-            status = .failed("Die Baudrate muss eine positive Zahl sein.")
+            status = .failed(L("Die Baudrate muss eine positive Zahl sein."))
             return
         }
         var config = Config()
@@ -134,7 +134,7 @@ final class AppModel: ObservableObject {
                     self.faultMessage = nil
                 }
             } catch KW71Error.rejected {
-                DispatchQueue.main.async { self.faultMessage = "Das Steuergerät hat die Abfrage abgelehnt." }
+                DispatchQueue.main.async { self.faultMessage = L("Das Steuergerät hat die Abfrage abgelehnt.") }
             } catch {
                 drop(error)
             }
@@ -151,7 +151,7 @@ final class AppModel: ObservableObject {
                     self.learnedMessage = nil
                 }
             } catch KW71Error.rejected {
-                DispatchQueue.main.async { self.learnedMessage = "Das Steuergerät hat die Abfrage abgelehnt." }
+                DispatchQueue.main.async { self.learnedMessage = L("Das Steuergerät hat die Abfrage abgelehnt.") }
             } catch {
                 drop(error)
             }
@@ -163,9 +163,9 @@ final class AppModel: ObservableObject {
             guard let session else { return }
             do {
                 try session.clearDTC()
-                DispatchQueue.main.async { self.faultMessage = "Fehlerspeicher gelöscht." }
+                DispatchQueue.main.async { self.faultMessage = L("Fehlerspeicher gelöscht.") }
             } catch KW71Error.rejected {
-                DispatchQueue.main.async { self.faultMessage = "Das Steuergerät hat das Löschen abgelehnt." }
+                DispatchQueue.main.async { self.faultMessage = L("Das Steuergerät hat das Löschen abgelehnt.") }
             } catch {
                 drop(error)
                 return
@@ -192,7 +192,7 @@ final class AppModel: ObservableObject {
     }
 
     private func reconnect(_ session: DiagnosticSession, after error: Error) -> Bool {
-        appendLog("Verbindung verloren: \(error)")
+        appendLog(L("Verbindung verloren: %@", "\(error)"))
         DispatchQueue.main.async { if self.status == .connected { self.status = .connecting } }
         // One wake-up is enough to tell a glitch from a control unit that is switched off.
         let opcom = session as? OpcomSession
@@ -204,16 +204,16 @@ final class AppModel: ObservableObject {
         for attempt in 1...3 {
             Thread.sleep(forTimeInterval: 1)
             if stop.value { return false }
-            appendLog("Verbinde neu, Versuch \(attempt) von 3 …")
+            appendLog(L("Verbinde neu, Versuch %@ von 3 …", "\(attempt)"))
             do {
                 try session.connect()
                 DispatchQueue.main.async { if self.status == .connecting { self.status = .connected } }
                 return true
             } catch KW71Error.noSync {
-                drop(ConnectionLost(text: "Das Steuergerät antwortet nicht mehr. Zündung aus?"))
+                drop(ConnectionLost(text: L("Das Steuergerät antwortet nicht mehr. Zündung aus?")))
                 return false
             } catch let error as SerialError {
-                drop(ConnectionLost(text: "Der Adapter ist nicht mehr erreichbar (\(error)). Abgezogen?"))
+                drop(ConnectionLost(text: L("Der Adapter ist nicht mehr erreichbar (%@). Abgezogen?", "\(error)")))
                 return false
             } catch {
                 last = error
@@ -226,7 +226,7 @@ final class AppModel: ObservableObject {
     private func drop(_ error: Error) {
         session = nil
         let message = "\(error)"
-        appendLog("FEHLER  " + message)
+        appendLog(L("FEHLER  ") + message)
         DispatchQueue.main.async { self.status = .failed(message) }
     }
 

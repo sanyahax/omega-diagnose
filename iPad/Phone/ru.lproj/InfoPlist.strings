@@ -1,0 +1,2 @@
+/* Shown when iOS asks for Bluetooth access. */
+"NSBluetoothAlwaysUsageDescription" = "Получает параметры с iPad у диагностического разъёма.";

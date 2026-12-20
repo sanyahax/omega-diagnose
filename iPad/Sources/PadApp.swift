@@ -48,7 +48,7 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView {
             List(Page.allCases, selection: $page) { page in
-                Label(page.rawValue, systemImage: page.symbol).tag(page)
+                Label(L(page.rawValue), systemImage: page.symbol).tag(page)
             }
             .navigationTitle("Opel Omega")
             .navigationBarTitleDisplayMode(.inline)
@@ -61,8 +61,8 @@ struct RootView: View {
             .background(Color.black)
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
-                    Picker("Anschluss", selection: $model.port) {
-                        ForEach(PadModel.Port.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(L("Anschluss"), selection: $model.port) {
+                        ForEach(PadModel.Port.allCases) { Text(L($0.rawValue)).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .disabled(model.isBusy)
@@ -80,14 +80,14 @@ struct RootView: View {
                 case .log: LogView()
                 }
             }
-            .navigationTitle((page ?? .readings).rawValue)
+            .navigationTitle(L((page ?? .readings).rawValue))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     if model.isBusy {
-                        Button("Trennen") { model.disconnect() }
+                        Button(L("Trennen")) { model.disconnect() }
                     } else {
-                        Button("Verbinden") { model.connect() }.fontWeight(.semibold)
+                        Button(L("Verbinden")) { model.connect() }.fontWeight(.semibold)
                     }
                 }
             }
@@ -110,7 +110,7 @@ struct RelayPanel: View {
 
     private var text: String {
         if let problem = relay.problem { return problem }
-        return relay.listeners > 0 ? "iPhone empfängt die Werte" : "Kein iPhone verbunden"
+        return relay.listeners > 0 ? L("iPhone empfängt die Werte") : L("Kein iPhone verbunden")
     }
 }
 
@@ -145,10 +145,10 @@ struct StatusPanel: View {
 
     private var title: String {
         switch model.status {
-        case .disconnected: return "Nicht verbunden"
-        case .connecting: return "Steuergerät wird geweckt …"
-        case .connected: return "Verbunden"
-        case .failed: return "Keine Verbindung"
+        case .disconnected: return L("Nicht verbunden")
+        case .connecting: return L("Steuergerät wird geweckt …")
+        case .connected: return L("Verbunden")
+        case .failed: return L("Keine Verbindung")
         }
     }
 
@@ -159,11 +159,11 @@ struct StatusPanel: View {
         case .connected:
             let id = Vehicle.identification(idStrings: model.idStrings).joined(separator: " · ")
             let unverified = Vehicle.isVerified(idStrings: model.idStrings) ? "" : "\n" + Vehicle.unverifiedNotice
-            return (model.isSimulation ? "Simulation, erfundene Werte" : "Am Auto") + (id.isEmpty ? "" : "\n" + id) + unverified
+            return (model.isSimulation ? L("Simulation, erfundene Werte") : L("Am Auto")) + (id.isEmpty ? "" : "\n" + id) + unverified
         default:
             return model.isSimulation
-                ? "Erfundene Werte, ohne Auto."
-                : "Adapter am iPad und am Auto anstecken, Zündung an, dann „Verbinden“."
+                ? L("Erfundene Werte, ohne Auto.")
+                : L("Adapter am iPad und am Auto anstecken, Zündung an, dann „Verbinden“.")
         }
     }
 }
@@ -215,7 +215,7 @@ struct ReadingsView: View {
 
     var body: some View {
         if model.readings.isEmpty {
-            Empty(connected: "Warte auf Messwerte …", offline: "Verbinde dich, um Messwerte zu sehen.")
+            Empty(connected: L("Warte auf Messwerte …"), offline: L("Verbinde dich, um Messwerte zu sehen."))
         } else {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 12) {
@@ -255,7 +255,7 @@ struct ReadingsView: View {
                         }
                     }
                 }
-                Note(text: "Sollwerte aus der Opel-Prüfanleitung für den C20NE. Bewertet wird erst, wenn die Bedingung dahinter erfüllt ist. Die kleine Zeile zeigt die Rohbytes.")
+                Note(text: L("Sollwerte aus der Opel-Prüfanleitung für den C20NE. Bewertet wird erst, wenn die Bedingung dahinter erfüllt ist. Die kleine Zeile zeigt die Rohbytes."))
                     .padding(.top, 4)
             }
             .contentMargins(16, for: .scrollContent)
@@ -276,7 +276,7 @@ struct LearnedView: View {
                         ForEach(blocks) { block in
                             Card {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(String(format: "Speicher ab %04X", block.address)).font(.system(size: 17, weight: .semibold))
+                                    Text(L("Speicher ab %@", String(format: "%04X", block.address))).font(.system(size: 17, weight: .semibold))
                                     LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                                         ForEach(Array(block.bytes.enumerated()), id: \.offset) { offset, byte in
                                             VStack(spacing: 2) {
@@ -305,12 +305,12 @@ struct LearnedView: View {
                 .contentMargins(16, for: .scrollContent)
                 .background(Color.black)
             } else {
-                Empty(connected: "Noch nicht gelesen.", offline: "Verbinde dich, um die Lernwerte zu lesen.")
+                Empty(connected: L("Noch nicht gelesen."), offline: L("Verbinde dich, um die Lernwerte zu lesen."))
             }
         }
         .safeAreaInset(edge: .top) {
             ActionBar(message: model.learnedMessage) {
-                Button("Lernwerte lesen") { model.readLearned() }.buttonStyle(.bordered)
+                Button(L("Lernwerte lesen")) { model.readLearned() }.buttonStyle(.bordered)
             }
         }
     }
@@ -324,7 +324,7 @@ struct FaultsView: View {
         Group {
             if let faults = model.faults {
                 if faults.isEmpty {
-                    ContentUnavailableView("Fehlerspeicher leer.", systemImage: "checkmark.circle")
+                    ContentUnavailableView(L("Fehlerspeicher leer."), systemImage: "checkmark.circle")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.black)
                 } else {
@@ -341,7 +341,7 @@ struct FaultsView: View {
                                             Text(fault.title).font(.system(size: 17, weight: .semibold))
                                             Text(fault.detail)
                                             Text(fault.status.joined(separator: " · ")).foregroundStyle(.secondary)
-                                            Text("Eintrag roh: \(fault.raw)")
+                                            Text(L("Eintrag roh: %@", fault.raw))
                                                 .font(.caption.monospaced())
                                                 .foregroundStyle(.secondary)
                                         }
@@ -354,20 +354,20 @@ struct FaultsView: View {
                     .background(Color.black)
                 }
             } else {
-                Empty(connected: "Noch nicht gelesen.", offline: "Verbinde dich, um den Fehlerspeicher zu lesen.")
+                Empty(connected: L("Noch nicht gelesen."), offline: L("Verbinde dich, um den Fehlerspeicher zu lesen."))
             }
         }
         .safeAreaInset(edge: .top) {
             ActionBar(message: model.faultMessage) {
-                Button("Lesen") { model.readFaults() }.buttonStyle(.bordered)
-                Button("Löschen …", role: .destructive) { confirmClear = true }.buttonStyle(.bordered)
+                Button(L("Lesen")) { model.readFaults() }.buttonStyle(.bordered)
+                Button(L("Löschen …"), role: .destructive) { confirmClear = true }.buttonStyle(.bordered)
             }
         }
-        .alert("Fehlerspeicher im Steuergerät löschen?", isPresented: $confirmClear) {
-            Button("Löschen", role: .destructive) { model.clearFaults() }
-            Button("Abbrechen", role: .cancel) {}
+        .alert(L("Fehlerspeicher im Steuergerät löschen?"), isPresented: $confirmClear) {
+            Button(L("Löschen"), role: .destructive) { model.clearFaults() }
+            Button(L("Abbrechen"), role: .cancel) {}
         } message: {
-            Text("Die gespeicherten Fehler sind danach weg und lassen sich nicht wiederherstellen.")
+            Text(L("Die gespeicherten Fehler sind danach weg und lassen sich nicht wiederherstellen."))
         }
     }
 }
@@ -414,11 +414,11 @@ struct LogView: View {
         }
         .safeAreaInset(edge: .top) {
             HStack(spacing: 10) {
-                Toggle("Mitschreiben", isOn: $model.logging).tint(.green).fixedSize()
+                Toggle(L("Mitschreiben"), isOn: $model.logging).tint(.green).fixedSize()
                 Spacer()
-                Button("Kopieren") { UIPasteboard.general.string = model.log.joined(separator: "\n") }
+                Button(L("Kopieren")) { UIPasteboard.general.string = model.log.joined(separator: "\n") }
                     .buttonStyle(.bordered)
-                Button("Leeren") { model.log.removeAll() }.buttonStyle(.bordered)
+                Button(L("Leeren")) { model.log.removeAll() }.buttonStyle(.bordered)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

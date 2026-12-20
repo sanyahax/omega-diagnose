@@ -2,6 +2,7 @@ import XCTest
 @testable import KW71
 
 final class SessionTests: XCTestCase {
+    override class func setUp() { L10n.language = .de }
     private func connected(_ ecu: SimulatedECU = SimulatedECU(), _ config: Config = Config()) throws -> Session {
         let session = Session(link: ecu, config: config)
         try session.connect()
@@ -279,6 +280,7 @@ private final class ReplayLink: ByteLink {
 }
 
 final class VehicleTests: XCTestCase {
+    override class func setUp() { L10n.language = .de }
     func testIdentificationReadsLikeTheLabel() {
         let ids = ["8630021620", "4407537621", "05615309GG"]
         XCTAssertEqual(Vehicle.identification(idStrings: ids),
@@ -297,5 +299,42 @@ final class VehicleTests: XCTestCase {
         let omega = ["8630021620", "4407537621", "05615309GG"]
         XCTAssertEqual(Vehicle.title(idStrings: omega), "OPEL OMEGA A 2.0i")
         XCTAssertTrue(Vehicle.isVerified(idStrings: omega))
+    }
+}
+
+final class LocalizationTests: XCTestCase {
+    override func tearDown() { L10n.language = .de }
+
+    func testEveryTranslationKeepsThePlaceholders() {
+        func placeholders(_ text: String) -> [String] {
+            var found: [String] = [], rest = Substring(text)
+            while let start = rest.firstIndex(of: "%") {
+                let tail = rest[rest.index(after: start)...]
+                guard let end = tail.firstIndex(where: { $0 == "@" || $0 == "f" }) else { break }
+                found.append(String(tail[...end]))
+                rest = tail[tail.index(after: end)...]
+            }
+            return found
+        }
+        for (german, other) in L10n.table {
+            XCTAssertEqual(placeholders(other.0), placeholders(german), "English: \(german)")
+            XCTAssertEqual(placeholders(other.1), placeholders(german), "Russian: \(german)")
+            XCTAssertFalse(other.0.isEmpty || other.1.isEmpty, german)
+        }
+    }
+
+    func testTextsFollowTheLanguage() {
+        let record: [UInt8] = [13, 0x40, 0, 0, 0]
+        L10n.language = .en
+        XCTAssertEqual(Motronic15.decodeFaults(record).first?.title, "Oxygen sensor")
+        XCTAssertEqual(Motronic15.decodeFaults(record).first?.status, ["present now"])
+        XCTAssertEqual(L("Verbinde neu, Versuch %@ von 3 …", "2"), "Reconnecting, attempt 2 of 3 …")
+        XCTAssertEqual(L10n.decimals("2,0–2,8"), "2.0–2.8")
+        L10n.language = .ru
+        XCTAssertEqual(Motronic15.decodeFaults(record).first?.title, "Лямбда-зонд")
+        XCTAssertEqual(L10n.decimals("2,0–2,8"), "2,0–2,8")
+        L10n.language = .de
+        XCTAssertEqual(Motronic15.decodeFaults(record).first?.title, "Lambdasonde")
+        XCTAssertEqual(L("Ein Text ohne Eintrag"), "Ein Text ohne Eintrag")
     }
 }

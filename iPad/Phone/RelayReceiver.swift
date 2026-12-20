@@ -54,14 +54,14 @@ final class RelayReceiver: NSObject, ObservableObject, CBCentralManagerDelegate,
     var headline: String {
         switch link {
         case .unavailable(let reason): return reason
-        case .searching: return "Suche iPad …"
+        case .searching: return L("Suche iPad …")
         case .connected:
-            guard let frame, !stale else { return "iPad sendet keine Werte" }
+            guard let frame, !stale else { return L("iPad sendet keine Werte") }
             switch frame.state {
-            case .idle: return "iPad ist nicht mit dem Auto verbunden"
-            case .connecting: return "Steuergerät wird geweckt …"
-            case .failed: return "Keine Verbindung zum Steuergerät"
-            case .connected: return "Verbunden"
+            case .idle: return L("iPad ist nicht mit dem Auto verbunden")
+            case .connecting: return L("Steuergerät wird geweckt …")
+            case .failed: return L("Keine Verbindung zum Steuergerät")
+            case .connected: return L("Verbunden")
             }
         }
     }
@@ -86,9 +86,9 @@ final class RelayReceiver: NSObject, ObservableObject, CBCentralManagerDelegate,
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn: search()
-        case .poweredOff: link = .unavailable("Bluetooth ist ausgeschaltet")
-        case .unauthorized: link = .unavailable("Bluetooth ist für diese App nicht erlaubt")
-        case .unsupported: link = .unavailable("Bluetooth fehlt auf diesem Gerät")
+        case .poweredOff: link = .unavailable(L("Bluetooth ist ausgeschaltet"))
+        case .unauthorized: link = .unavailable(L("Bluetooth ist für diese App nicht erlaubt"))
+        case .unsupported: link = .unavailable(L("Bluetooth fehlt auf diesem Gerät"))
         default: break
         }
     }

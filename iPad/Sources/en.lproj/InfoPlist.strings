@@ -1,0 +1,2 @@
+/* Shown when iOS asks for Bluetooth access. */
+"NSBluetoothAlwaysUsageDescription" = "Sends the live values over Bluetooth to the iPhone app for CarPlay.";

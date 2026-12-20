@@ -79,11 +79,11 @@ final class RelayBroadcaster: NSObject, ObservableObject, CBPeripheralManagerDel
                 CBAdvertisementDataLocalNameKey: Relay.localName,
             ])
         case .unauthorized:
-            problem = "Bluetooth ist für diese App nicht erlaubt (Einstellungen › Apps › Omega Diagnose)."
+            problem = L("Bluetooth ist für diese App nicht erlaubt (Einstellungen › Apps › Omega Diagnose).")
         case .poweredOff:
-            problem = "Bluetooth ist ausgeschaltet."
+            problem = L("Bluetooth ist ausgeschaltet.")
         case .unsupported:
-            problem = "Dieses Gerät kann nicht per Bluetooth senden."
+            problem = L("Dieses Gerät kann nicht per Bluetooth senden.")
         default:
             break
         }

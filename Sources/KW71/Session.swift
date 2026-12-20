@@ -41,15 +41,15 @@ public enum KW71Error: Error, CustomStringConvertible, Equatable {
     case missingAnswer(expected: UInt8)
 
     public var description: String {
-        func hex(_ b: UInt8?) -> String { b.map { String(format: "%02X", $0) } ?? "nichts" }
+        func hex(_ b: UInt8?) -> String { b.map { String(format: "%02X", $0) } ?? L("nichts") }
         switch self {
-        case .noSync: return "Keine Antwort vom Steuergerät (Sync-Byte 0x55 fehlt). Zündung an? Adresse und Baudrate richtig?"
-        case .timeout(let what): return "Zeitüberschreitung: \(what)"
-        case .echoMismatch(let s, let g): return "Kabel-Echo falsch: gesendet \(hex(s)), gelesen \(hex(g))"
-        case .badComplement(let s, let g): return "Steuergerät hat Byte \(hex(s)) nicht bestätigt (gelesen \(hex(g)))"
-        case .malformedBlock(let why): return "Ungültiger Block: \(why)"
-        case .rejected: return "Steuergerät hat den Befehl abgelehnt (NAK)"
-        case .missingAnswer(let t): return "Antwortblock mit Titel \(hex(t)) fehlt"
+        case .noSync: return L("Keine Antwort vom Steuergerät (Sync-Byte 0x55 fehlt). Zündung an? Adresse und Baudrate richtig?")
+        case .timeout(let what): return L("Zeitüberschreitung: %@", what)
+        case .echoMismatch(let s, let g): return L("Kabel-Echo falsch: gesendet %@, gelesen %@", hex(s), hex(g))
+        case .badComplement(let s, let g): return L("Steuergerät hat Byte %@ nicht bestätigt (gelesen %@)", hex(s), hex(g))
+        case .malformedBlock(let why): return L("Ungültiger Block: %@", why)
+        case .rejected: return L("Steuergerät hat den Befehl abgelehnt (NAK)")
+        case .missingAnswer(let t): return L("Antwortblock mit Titel %@ fehlt", hex(t))
         }
     }
 }
@@ -155,8 +155,8 @@ public final class Session: DiagnosticSession {
         } while sync != 0x55 && sync != nil && Date() < deadline
         guard sync == 0x55 else { throw KW71Error.noSync }
 
-        let kw1 = try read(config.byteTimeout, "Schlüsselbyte 1")
-        let kw2 = try read(config.byteTimeout, "Schlüsselbyte 2")
+        let kw1 = try read(config.byteTimeout, L("Schlüsselbyte 1"))
+        let kw2 = try read(config.byteTimeout, L("Schlüsselbyte 2"))
         keyBytes = (kw1, kw2)
         trace?(String(format: "SYNC 55  KW %02X %02X", kw1, kw2))
         if config.kw2Ack {
@@ -231,18 +231,18 @@ public final class Session: DiagnosticSession {
     }
 
     private func receive() throws -> Block {
-        let length = try read(config.blockTimeout, "Blockanfang")
-        guard length >= 3 else { throw KW71Error.malformedBlock("Länge \(length)") }
+        let length = try read(config.blockTimeout, L("Blockanfang"))
+        guard length >= 3 else { throw KW71Error.malformedBlock(L("Länge %@", "\(length)")) }
         if config.byteHandshake { try transmit(~length) }
         var body: [UInt8] = []
         for i in 0..<Int(length) {
-            let byte = try read(config.byteTimeout, "Byte \(i + 1) von \(length)")
+            let byte = try read(config.byteTimeout, L("Byte %@ von %@", "\(i + 1)", "\(length)"))
             body.append(byte)
             if config.byteHandshake && i < Int(length) - 1 { try transmit(~byte) }
         }
         trace?("RX  " + hex([length] + body))
         guard body.last == Title.end else {
-            throw KW71Error.malformedBlock("Endmarke 03 fehlt")
+            throw KW71Error.malformedBlock(L("Endmarke 03 fehlt"))
         }
         lastCounter = body[0]
         return Block(counter: body[0], title: body[1], data: Array(body[2..<body.count - 1]))

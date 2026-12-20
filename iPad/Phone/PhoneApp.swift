@@ -45,7 +45,7 @@ struct PhoneView: View {
             Spacer()
             HStack(spacing: 6) {
                 Circle().fill(color).frame(width: 8, height: 8)
-                Text(receiver.readings.isEmpty ? "Keine Werte" : "Live")
+                Text(receiver.readings.isEmpty ? L("Keine Werte") : L("Live"))
                     .font(.system(size: 13, weight: .medium))
             }
             .padding(.horizontal, 12)
@@ -66,7 +66,7 @@ struct PhoneView: View {
             Text(receiver.headline)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
-            Text("Die iPad-App am Diagnosestecker öffnen und verbinden.")
+            Text(L("Die iPad-App am Diagnosestecker öffnen und verbinden."))
                 .font(.system(size: 15))
                 .foregroundStyle(.white.opacity(0.55))
             Spacer()
@@ -118,7 +118,7 @@ struct Tile: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
             }
-            Text(reading.target.map { "Soll \($0)" } ?? " ")
+            Text(reading.target.map { L("Soll %@", $0) } ?? " ")
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.4))
                 .lineLimit(1)

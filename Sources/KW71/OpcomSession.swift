@@ -7,9 +7,9 @@ public enum OpcomError: Error, CustomStringConvertible, Equatable {
 
     public var description: String {
         switch self {
-        case .noAdapter: return "Der OP-COM-Adapter antwortet nicht. Richtiger Anschluss gewählt?"
-        case .refused(let what): return "Der OP-COM-Adapter hat einen Befehl nicht angenommen: \(what)"
-        case .timeout(let what): return "Zeitüberschreitung am OP-COM-Adapter: \(what)"
+        case .noAdapter: return L("Der OP-COM-Adapter antwortet nicht. Richtiger Anschluss gewählt?")
+        case .refused(let what): return L("Der OP-COM-Adapter hat einen Befehl nicht angenommen: %@", what)
+        case .timeout(let what): return L("Zeitüberschreitung am OP-COM-Adapter: %@", what)
         }
     }
 }
@@ -91,7 +91,7 @@ public final class OpcomSession: DiagnosticSession {
         trace?(String(format: "SYNC 55  KW %02X %02X", keyBytes.0, keyBytes.1))
 
         // The control unit introduces itself; the adapter acknowledges each block on its own.
-        idStrings = try collectAnswers(what: "Kennung").filter { $0.title == Title.ascii }.compactMap { idString($0.data) }
+        idStrings = try collectAnswers(what: L("Kennung")).filter { $0.title == Title.ascii }.compactMap { idString($0.data) }
     }
 
     public func request(_ title: UInt8, _ data: [UInt8]) throws -> [Block] {
@@ -106,13 +106,13 @@ public final class OpcomSession: DiagnosticSession {
         while true {
             guard let frame = try readFrame(deadline.timeIntervalSinceNow) else {
                 traceRecent()
-                throw OpcomError.timeout("Block \(hex([title])) wurde nicht gesendet")
+                throw OpcomError.timeout(L("Block %@ wurde nicht gesendet", hex([title])))
             }
             if frame.first == 0x58, frame.last != 0 { throw OpcomError.refused(hex(frame)) }
             if frame.first == 0x7F, frame.count < 2 || frame[1] != 0x78 { throw OpcomError.refused(hex(frame)) }
             if frame.first == 0xFE, frame.count >= 4, frame[1] == ~length, frame[3] == ~title { break }
         }
-        return try collectAnswers(what: "Antwort auf \(hex([title]))")
+        return try collectAnswers(what: L("Antwort auf %@", hex([title])))
     }
 
     /// The adapter keeps the session alive; reading away its reports is all that is left to do.
@@ -161,7 +161,7 @@ public final class OpcomSession: DiagnosticSession {
             if let answer = try waitFrame(0.4, { $0.first == 0xEB }) {
                 adapterBaud = baud
                 serialNumber = String(decoding: answer.dropFirst().filter { (0x20...0x7E).contains($0) }, as: UTF8.self)
-                trace?("OP-COM \(serialNumber ?? "") bei \(baud) Baud")
+                trace?(L("OP-COM %@ bei %@ Baud", serialNumber ?? "", "\(baud)"))
                 return
             }
         }
@@ -172,7 +172,7 @@ public final class OpcomSession: DiagnosticSession {
     private func command(_ payload: [UInt8]) throws -> [UInt8] {
         try send(payload)
         guard let answer = try waitFrame(1.0, { $0.first == payload[0] &+ 0x40 }) else {
-            throw OpcomError.timeout("keine Antwort auf \(hex(payload))")
+            throw OpcomError.timeout(L("keine Antwort auf %@", hex(payload)))
         }
         trace?("OP  " + hex(payload) + " → " + hex(answer))
         return answer
@@ -198,8 +198,8 @@ public final class OpcomSession: DiagnosticSession {
 
     /// What the adapter last reported, written to the log when an answer fails to arrive.
     private func traceRecent() {
-        trace?(recent.isEmpty ? "OP< nichts mehr empfangen" : "OP< zuletzt: " + recent.map(hex).joined(separator: " | "))
-        if !buffer.isEmpty { trace?("OP< unvollständig: " + hex(buffer)) }
+        trace?(recent.isEmpty ? L("OP< nichts mehr empfangen") : L("OP< zuletzt: ") + recent.map(hex).joined(separator: " | "))
+        if !buffer.isEmpty { trace?(L("OP< unvollständig: ") + hex(buffer)) }
     }
 
     private func readFrame(_ timeout: TimeInterval) throws -> [UInt8]? {

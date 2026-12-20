@@ -6,8 +6,8 @@ public enum SerialError: Error, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .open(let path, let code): return "Kann \(path) nicht öffnen: \(String(cString: strerror(code)))"
-        case .io(let what, let code): return "\(what) fehlgeschlagen: \(String(cString: strerror(code)))"
+        case .open(let path, let code): return L("Kann %@ nicht öffnen: %@", path, String(cString: strerror(code)))
+        case .io(let what, let code): return L("%@ fehlgeschlagen: %@", what, String(cString: strerror(code)))
         }
     }
 }
@@ -52,11 +52,11 @@ public final class PosixSerialPort: ByteLink {
 
     public func setBaud(_ baud: Int) throws {
         var speed = speed_t(baud)
-        guard ioctl(fd, kIOSSIOSPEED, &speed) == 0 else { throw SerialError.io("Baudrate \(baud) setzen", errno) }
+        guard ioctl(fd, kIOSSIOSPEED, &speed) == 0 else { throw SerialError.io(L("Baudrate %@ setzen", "\(baud)"), errno) }
     }
 
     public func setBreak(_ on: Bool) throws {
-        guard ioctl(fd, on ? kTIOCSBRK : kTIOCCBRK) == 0 else { throw SerialError.io("Break setzen", errno) }
+        guard ioctl(fd, on ? kTIOCSBRK : kTIOCCBRK) == 0 else { throw SerialError.io(L("Break setzen"), errno) }
     }
 
     public func write(_ bytes: [UInt8]) throws {
@@ -64,7 +64,7 @@ public final class PosixSerialPort: ByteLink {
         while offset < bytes.count {
             let n = bytes[offset...].withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) }
             if n > 0 { offset += n; continue }
-            if n < 0 && errno != EAGAIN && errno != EINTR { throw SerialError.io("Schreiben", errno) }
+            if n < 0 && errno != EAGAIN && errno != EINTR { throw SerialError.io(L("Schreiben zum Gerät"), errno) }
             usleep(500)
         }
         tcdrain(fd)
@@ -77,7 +77,7 @@ public final class PosixSerialPort: ByteLink {
         guard ready > 0 else { return nil }
         var byte: UInt8 = 0
         let n = read(fd, &byte, 1)
-        if n < 0 && errno != EAGAIN && errno != EINTR { throw SerialError.io("Lesen", errno) }
+        if n < 0 && errno != EAGAIN && errno != EINTR { throw SerialError.io(L("Lesen vom Gerät"), errno) }
         return n == 1 ? byte : nil
     }
 

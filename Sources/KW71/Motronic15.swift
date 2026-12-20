@@ -72,8 +72,8 @@ public enum Motronic15 {
         if block.count >= 2 {
             let value = rpm(coarse: block[0], fine: block[1])
             numbers["rpm"] = value
-            readings.append(Reading(id: "rpm", name: "Drehzahl", value: String(format: "%.0f", value),
-                                    unit: "1/min", raw: hex(block)))
+            readings.append(Reading(id: "rpm", name: L("Drehzahl"), value: String(format: "%.0f", value),
+                                    unit: L("1/min"), raw: hex(block)))
         }
 
         func adc(_ channel: UInt8) throws -> (UInt8, String)? {
@@ -90,26 +90,26 @@ public enum Motronic15 {
                                     unit: unit, raw: "ADC \(channel): \(text)\(extra)"))
         }
 
-        try add("battery", "Batteriespannung", 1, "V", "%.1f", batteryVolts)
-        try add("coolant", "Kühlmitteltemperatur", 3, "°C", "%.0f", temperature)
-        try add("intake", "Ansauglufttemperatur", 2, "°C", "%.0f", temperature)
-        try add("throttle", "Drosselklappe", 4, "V", "%.2f", volts)
-        try add("airflow", "Luftmengenmesser", 8, "V", "%.2f", volts)
-        try add("lambda", "Lambdasonde / CO-Poti", 5, "V", "%.2f", volts) {
-            String(format: "Sonde ≈ %.0f mV", volts($0) * 1000 / 4.9)
+        try add("battery", L("Batteriespannung"), 1, L("V"), "%.1f", batteryVolts)
+        try add("coolant", L("Kühlmitteltemperatur"), 3, "°C", "%.0f", temperature)
+        try add("intake", L("Ansauglufttemperatur"), 2, "°C", "%.0f", temperature)
+        try add("throttle", L("Drosselklappe"), 4, L("V"), "%.2f", volts)
+        try add("airflow", L("Luftmengenmesser"), 8, L("V"), "%.2f", volts)
+        try add("lambda", L("Lambdasonde / CO-Poti"), 5, L("V"), "%.2f", volts) {
+            L("Sonde ≈ %.0f mV", volts($0) * 1000 / 4.9)
         }
-        try add("octane", "Oktanstecker", 6, "V", "%.2f", volts)
+        try add("octane", L("Oktanstecker"), 6, L("V"), "%.2f", volts)
 
         if let raw = try session.readRAM(address: 0x0051, count: 1).first {
             numbers["advance"] = ignitionAdvance(raw)
-            readings.append(Reading(id: "advance", name: "Zündwinkel", value: String(format: "%.1f", ignitionAdvance(raw)),
-                                    unit: "° v. OT", raw: "RAM 0051: " + hex([raw])))
+            readings.append(Reading(id: "advance", name: L("Zündwinkel"), value: String(format: "%.1f", ignitionAdvance(raw)),
+                                    unit: L("° v. OT"), raw: "RAM 0051: " + hex([raw])))
         }
         let injection = try session.readRAM(address: 0x005B, count: 2)
         if injection.count == 2 {
             numbers["injection"] = injectionMilliseconds(injection[0], injection[1])
-            readings.append(Reading(id: "injection", name: "Einspritzzeit", value: String(format: "%.2f", injectionMilliseconds(injection[0], injection[1])),
-                                    unit: "ms", raw: "RAM 005B: " + hex(injection)))
+            readings.append(Reading(id: "injection", name: L("Einspritzzeit"), value: String(format: "%.2f", injectionMilliseconds(injection[0], injection[1])),
+                                    unit: L("ms"), raw: "RAM 005B: " + hex(injection)))
         }
         return readings.map { judged($0, numbers) }
     }
@@ -122,7 +122,7 @@ public enum Motronic15 {
         let warmIdle = running && (numbers["coolant"] ?? 0) >= 80 && (numbers["throttle"] ?? 0) <= 1.22
         var result = reading
         func idle(_ range: ClosedRange<Double>, _ text: String) {
-            result.target = "Soll \(text) (warm, Leerlauf)"
+            result.target = L("Soll %@ (warm, Leerlauf)", L10n.decimals(text))
             result.inTarget = warmIdle ? range.contains(value) : nil
         }
         switch reading.id {
@@ -131,16 +131,16 @@ public enum Motronic15 {
         case "injection": idle(2.0...2.8, "2,0–2,8")
         case "airflow": idle(0.5...1.5, "0,5–1,5")
         case "battery":
-            result.target = running ? "Soll 13,0–15,9 (Motor läuft)" : "Soll 11,5–13,5 (Zündung ein)"
+            result.target = running ? L("Soll 13,0–15,9 (Motor läuft)") : L("Soll 11,5–13,5 (Zündung ein)")
             result.inTarget = (running ? 13.0...15.9 : 11.5...13.5).contains(value)
         case "coolant":
-            result.target = "Soll 80–110 (betriebswarm)"
+            result.target = L("Soll 80–110 (betriebswarm)")
             result.inTarget = value > 110 ? false : (value >= 80 ? true : nil)
         case "intake":
-            result.target = "Soll 10–50 (warm, Leerlauf)"
+            result.target = L("Soll 10–50 (warm, Leerlauf)")
             result.inTarget = warmIdle ? (10...50).contains(value) : nil
         case "throttle":
-            result.target = "Soll zu 0,15–1,22 · auf 3,90–4,80"
+            result.target = L("Soll zu 0,15–1,22 · auf 3,90–4,80")
             if value < 0.15 || value > 4.80 { result.inTarget = false }
             else if value <= 1.22 || value >= 3.90 { result.inTarget = true }
         default: break
@@ -237,10 +237,11 @@ public enum Motronic15 {
             offset += 5
             guard record[0] != 0 else { continue }
             let code = Int(record[0])
-            let text = faultTexts[code] ?? ("Unbekannter Fehlercode", "Für Code \(code) ist kein Text hinterlegt.")
-            let status = statusTexts.filter { record[1] & $0.0 != 0 }.map(\.1)
+            let text = faultTexts[code].map { (L($0.0), L($0.1)) }
+                ?? (L("Unbekannter Fehlercode"), L("Für Code %@ ist kein Text hinterlegt.", "\(code)"))
+            let status = statusTexts.filter { record[1] & $0.0 != 0 }.map { L($0.1) }
             faults.append(Fault(id: faults.count, code: code, title: text.0, detail: text.1,
-                                status: status.isEmpty ? ["dauerhaft gespeichert"] : status,
+                                status: status.isEmpty ? [L("dauerhaft gespeichert")] : status,
                                 raw: hex(record)))
         }
         return faults

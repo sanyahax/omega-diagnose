@@ -33,8 +33,9 @@ public enum Vehicle {
     public static let unknownTitle = "OPEL MOTRONIC"
 
     /// Shown wherever values of a unit outside the table are displayed.
-    public static let unverifiedNotice =
-        "Steuergerät nicht geprüft: Kennung und Fehlerspeicher stimmen, Messwerte und Lernwerte können falsch sein."
+    public static var unverifiedNotice: String {
+        L("Steuergerät nicht geprüft: Kennung und Fehlerspeicher stimmen, Messwerte und Lernwerte können falsch sein.")
+    }
 
     /// The identification in the form printed on the control unit's label.
     ///
@@ -55,7 +56,7 @@ public enum Vehicle {
                 return "Bosch " + grouped([1, 3, 3, 3])
             }
             if digits.count == 10, digits.hasPrefix("1267"), suffix.isEmpty {
-                return "Software " + grouped([1, 3, 3, 3])
+                return L("Software ") + grouped([1, 3, 3, 3])
             }
             if digits.count == 8, digits.hasPrefix("90"), suffix.allSatisfy(\.isLetter) {
                 return "GM " + grouped([2, 3, 3]) + (suffix.isEmpty ? "" : " " + suffix)

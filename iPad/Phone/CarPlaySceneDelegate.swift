@@ -42,12 +42,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         shownHeadline = headline
         items = readings.map { CPListItem(text: $0.name, detailText: Self.detail($0)) }
         list.emptyViewTitleVariants = [headline]
-        list.emptyViewSubtitleVariants = ["Die Werte kommen vom iPad am Diagnosestecker."]
+        list.emptyViewSubtitleVariants = [L("Die Werte kommen vom iPad am Diagnosestecker.")]
         list.updateSections(items.isEmpty ? [] : [CPListSection(items: items)])
     }
 
     private static func detail(_ reading: RelayReading) -> String {
         let value = reading.unit.isEmpty ? reading.value : "\(reading.value) \(reading.unit)"
-        return reading.inTarget == false ? "\(value) – außerhalb Soll" : value
+        return reading.inTarget == false ? L("%@ – außerhalb Soll", value) : value
     }
 }

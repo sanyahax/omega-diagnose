@@ -1,6 +1,9 @@
 import Foundation
 import KW71
 
+// The command line speaks German only; its own messages are not translated.
+L10n.language = .de
+
 let usage = """
 omegadiag – KW71-Diagnose für Bosch Motronic (Opel)
 

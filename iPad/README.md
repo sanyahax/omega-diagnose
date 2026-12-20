@@ -6,7 +6,7 @@
 
 ## Auf ein iPad bringen
 
-1. `xcodegen generate` in diesem Ordner ausführen, dann `OmegaDiagPad.xcodeproj` in Xcode öffnen.
+1. `xcodegen generate` in diesem Ordner ausführen (oder `OMEGA_TEAM=<Team-ID> xcodegen generate`, dann ist das Team schon eingetragen), dann `OmegaDiagPad.xcodeproj` in Xcode öffnen.
 2. Bei beiden Targets (`OmegaDiagPad`, `OpcomDriver`) unter „Signing & Capabilities“ das eigene Team wählen.
 3. iPad anschließen, als Ziel wählen, starten.
 4. Auf dem iPad: Einstellungen › Apps › Omega Diagnose › Treiber einschalten.

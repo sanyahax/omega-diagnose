@@ -30,14 +30,14 @@ final class OpcomUSBLink: ByteLink {
                 Einstellungen › Apps › Omega Diagnose › Treiber eingeschaltet? (Code \(Self.hex(code)))
                 """)
         }
-        try control(Request.reset, 0, "Adapter zurücksetzen")
-        try control(Request.flowControl, 0, "Flusskontrolle abschalten")
-        try control(Request.lineSettings, 8, "8N1 einstellen")
+        try control(Request.reset, 0, L("Adapter zurücksetzen"))
+        try control(Request.flowControl, 0, L("Flusskontrolle abschalten"))
+        try control(Request.lineSettings, 8, L("8N1 einstellen"))
         // Answer after 2 ms instead of 16, so single bytes do not wait in the chip.
-        try control(Request.latencyTimer, 2, "Wartezeit einstellen")
+        try control(Request.latencyTimer, 2, L("Wartezeit einstellen"))
         // Same lines as on the Mac: DTR on, RTS off.
-        try control(Request.modemControl, 0x0101, "DTR setzen")
-        try control(Request.modemControl, 0x0200, "RTS löschen")
+        try control(Request.modemControl, 0x0101, L("DTR setzen"))
+        try control(Request.modemControl, 0x0200, L("RTS löschen"))
     }
 
     deinit { opcom_usb_close(connection) }
@@ -54,17 +54,17 @@ final class OpcomUSBLink: ByteLink {
 
     func setBaud(_ baud: Int) throws {
         let d = Self.divisor(baud: baud)
-        try control(Request.baudRate, d.value, index: d.index, "Baudrate \(baud) setzen")
+        try control(Request.baudRate, d.value, index: d.index, L("Baudrate %@ setzen", "\(baud)"))
     }
 
     func setBreak(_ on: Bool) throws {
-        try control(Request.lineSettings, on ? 0x4008 : 0x0008, "Break setzen")
+        try control(Request.lineSettings, on ? 0x4008 : 0x0008, L("Break setzen"))
     }
 
     func write(_ bytes: [UInt8]) throws {
         guard !bytes.isEmpty else { return }
         let code = opcom_usb_send(connection, bytes, UInt32(bytes.count))
-        guard code == 0 else { throw USBError(description: "Senden fehlgeschlagen (Code \(Self.hex(code))). Adapter abgezogen?") }
+        guard code == 0 else { throw USBError(description: L("Senden fehlgeschlagen (Code %@). Adapter abgezogen?", Self.hex(code))) }
     }
 
     func readByte(timeout: TimeInterval) throws -> UInt8? {
@@ -72,7 +72,7 @@ final class OpcomUSBLink: ByteLink {
             var buffer = [UInt8](repeating: 0, count: 64)
             var count: UInt32 = 0
             let code = opcom_usb_receive(connection, UInt32(max(0, timeout) * 1000), &buffer, &count)
-            guard code == 0 else { throw USBError(description: "Lesen fehlgeschlagen (Code \(Self.hex(code))). Adapter abgezogen?") }
+            guard code == 0 else { throw USBError(description: L("Lesen fehlgeschlagen (Code %@). Adapter abgezogen?", Self.hex(code))) }
             pending = Array(buffer.prefix(Int(count)))
         }
         return pending.isEmpty ? nil : pending.removeFirst()
@@ -80,14 +80,14 @@ final class OpcomUSBLink: ByteLink {
 
     func discardInput() throws {
         pending.removeAll()
-        try control(Request.reset, 1, "Empfangspuffer leeren")
+        try control(Request.reset, 1, L("Empfangspuffer leeren"))
     }
 
     func sleep(_ seconds: TimeInterval) { usleep(useconds_t(seconds * 1_000_000)) }
 
     private func control(_ request: UInt8, _ value: UInt16, index: UInt16 = 0, _ what: String) throws {
         let code = opcom_usb_control(connection, request, value, index)
-        guard code == 0 else { throw USBError(description: "\(what) fehlgeschlagen (Code \(Self.hex(code))).") }
+        guard code == 0 else { throw USBError(description: L("%@ fehlgeschlagen (Code %@).", what, Self.hex(code))) }
     }
 
     private static func hex(_ code: Int32) -> String { String(format: "%08X", UInt32(bitPattern: code)) }

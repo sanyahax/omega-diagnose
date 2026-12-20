@@ -36,10 +36,10 @@ struct ContentView: View {
             ConnectionBar(showSettings: $showSettings)
             Divider().overlay(Color.white.opacity(0.12))
             TabView {
-                ReadingsView().tabItem { Text("Messwerte") }
-                LearnedView().tabItem { Text("Lernwerte") }
-                FaultsView().tabItem { Text("Fehlerspeicher") }
-                LogView().tabItem { Text("Protokoll") }
+                ReadingsView().tabItem { Text(L("Messwerte")) }
+                LearnedView().tabItem { Text(L("Lernwerte")) }
+                FaultsView().tabItem { Text(L("Fehlerspeicher")) }
+                LogView().tabItem { Text(L("Protokoll")) }
             }
             .padding(12)
         }
@@ -92,8 +92,8 @@ struct ConnectionBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Picker("Anschluss", selection: $model.selection) {
-                    Text("Simulation (ohne Auto)").tag(AppModel.simulation)
+                Picker(L("Anschluss"), selection: $model.selection) {
+                    Text(L("Simulation (ohne Auto)")).tag(AppModel.simulation)
                     ForEach(model.ports, id: \.self) { Text($0.replacingOccurrences(of: "/dev/cu.", with: "")).tag($0) }
                 }
                 .frame(maxWidth: 320)
@@ -104,18 +104,18 @@ struct ConnectionBar: View {
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
-                .help("Anschlüsse neu suchen")
+                .help(L("Anschlüsse neu suchen"))
                 .disabled(model.isBusy)
 
-                Button("Einstellungen …") { showSettings = true }
+                Button(L("Einstellungen …")) { showSettings = true }
                     .disabled(model.isBusy)
 
                 Spacer()
 
                 if model.isBusy {
-                    Button("Trennen") { model.disconnect() }
+                    Button(L("Trennen")) { model.disconnect() }
                 } else {
-                    Button("Verbinden") { model.connect() }
+                    Button(L("Verbinden")) { model.connect() }
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -140,14 +140,14 @@ struct ConnectionBar: View {
     private var statusText: String {
         switch model.status {
         case .disconnected:
-            return "Nicht verbunden"
+            return L("Nicht verbunden")
         case .connecting:
-            return "Steuergerät wird geweckt, das dauert etwa 2 Sekunden …"
+            return L("Steuergerät wird geweckt, das dauert etwa 2 Sekunden …")
         case .connected:
             let id = Vehicle.identification(idStrings: model.idStrings).joined(separator: " · ")
-            let simulated = model.isSimulation ? " (Simulation, erfundene Werte)" : ""
+            let simulated = model.isSimulation ? L(" (Simulation, erfundene Werte)") : ""
             let unverified = Vehicle.isVerified(idStrings: model.idStrings) ? "" : "\n" + Vehicle.unverifiedNotice
-            return "Verbunden" + simulated + (id.isEmpty ? "" : " – " + id) + unverified
+            return L("Verbunden") + simulated + (id.isEmpty ? "" : " – " + id) + unverified
         case .failed(let message):
             return message
         }
@@ -160,7 +160,7 @@ struct ReadingsView: View {
 
     var body: some View {
         if model.readings.isEmpty {
-            Placeholder(text: model.status == .connected ? "Warte auf Messwerte …" : "Verbinde dich, um Messwerte zu sehen.")
+            Placeholder(text: model.status == .connected ? L("Warte auf Messwerte …") : L("Verbinde dich, um Messwerte zu sehen."))
         } else {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 12) {
@@ -196,7 +196,7 @@ struct ReadingsView: View {
                         .card(alert: alert)
                     }
                 }
-                Text("Sollwerte aus der Opel-Prüfanleitung für den C20NE. Bewertet wird erst, wenn die Bedingung dahinter erfüllt ist. Die kleine Zeile zeigt die Rohbytes.")
+                Text(L("Sollwerte aus der Opel-Prüfanleitung für den C20NE. Bewertet wird erst, wenn die Bedingung dahinter erfüllt ist. Die kleine Zeile zeigt die Rohbytes."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -212,7 +212,7 @@ struct LearnedView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Button("Lernwerte lesen") { model.readLearned() }
+                Button(L("Lernwerte lesen")) { model.readLearned() }
                     .disabled(model.status != .connected)
                 Spacer()
                 if let message = model.learnedMessage {
@@ -224,7 +224,7 @@ struct LearnedView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(blocks) { block in
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(String(format: "Speicher ab %04X", block.address)).font(.headline)
+                                Text(L("Speicher ab %@", String(format: "%04X", block.address))).font(.headline)
                                 HStack(spacing: 6) {
                                     ForEach(Array(block.bytes.enumerated()), id: \.offset) { offset, byte in
                                         VStack(spacing: 2) {
@@ -255,7 +255,7 @@ struct LearnedView: View {
                     }
                 }
             } else {
-                Placeholder(text: model.status == .connected ? "Noch nicht gelesen." : "Verbinde dich, um die Lernwerte zu lesen.")
+                Placeholder(text: model.status == .connected ? L("Noch nicht gelesen.") : L("Verbinde dich, um die Lernwerte zu lesen."))
             }
         }
     }
@@ -268,8 +268,8 @@ struct FaultsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Button("Fehlerspeicher lesen") { model.readFaults() }
-                Button("Fehlerspeicher löschen …", role: .destructive) { confirmClear = true }
+                Button(L("Fehlerspeicher lesen")) { model.readFaults() }
+                Button(L("Fehlerspeicher löschen …"), role: .destructive) { confirmClear = true }
                 Spacer()
                 if let message = model.faultMessage {
                     Text(message).foregroundStyle(.secondary)
@@ -279,7 +279,7 @@ struct FaultsView: View {
 
             if let faults = model.faults {
                 if faults.isEmpty {
-                    Placeholder(text: "Fehlerspeicher leer.")
+                    Placeholder(text: L("Fehlerspeicher leer."))
                 } else {
                     List(faults) { fault in
                         HStack(alignment: .top, spacing: 12) {
@@ -292,7 +292,7 @@ struct FaultsView: View {
                                 Text(fault.detail)
                                 Text(fault.status.joined(separator: " · "))
                                     .foregroundStyle(.secondary)
-                                Text("Eintrag roh: \(fault.raw)")
+                                Text(L("Eintrag roh: %@", fault.raw))
                                     .font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
                             }
@@ -302,19 +302,19 @@ struct FaultsView: View {
                         .listRowBackground(Color.white.opacity(0.07))
                     }
                     .scrollContentBackground(.hidden)
-                    Text("Die Zuordnung der Codes ist noch nicht am Auto geprüft.")
+                    Text(L("Die Zuordnung der Codes ist noch nicht am Auto geprüft."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Placeholder(text: model.status == .connected ? "Noch nicht gelesen." : "Verbinde dich, um den Fehlerspeicher zu lesen.")
+                Placeholder(text: model.status == .connected ? L("Noch nicht gelesen.") : L("Verbinde dich, um den Fehlerspeicher zu lesen."))
             }
         }
-        .confirmationDialog("Fehlerspeicher im Steuergerät löschen?", isPresented: $confirmClear) {
-            Button("Löschen", role: .destructive) { model.clearFaults() }
-            Button("Abbrechen", role: .cancel) {}
+        .confirmationDialog(L("Fehlerspeicher im Steuergerät löschen?"), isPresented: $confirmClear) {
+            Button(L("Löschen"), role: .destructive) { model.clearFaults() }
+            Button(L("Abbrechen"), role: .cancel) {}
         } message: {
-            Text("Die gespeicherten Fehler sind danach weg und lassen sich nicht wiederherstellen.")
+            Text(L("Die gespeicherten Fehler sind danach weg und lassen sich nicht wiederherstellen."))
         }
     }
 }
@@ -325,13 +325,13 @@ struct LogView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Toggle("Mitschreiben", isOn: $model.logging)
+                Toggle(L("Mitschreiben"), isOn: $model.logging)
                 Spacer()
-                Button("Kopieren") {
+                Button(L("Kopieren")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.log.joined(separator: "\n"), forType: .string)
                 }
-                Button("Leeren") { model.log.removeAll() }
+                Button(L("Leeren")) { model.log.removeAll() }
             }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -358,24 +358,24 @@ struct SettingsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Verbindung").font(.title3.bold())
+            Text(L("Verbindung")).font(.title3.bold())
             Form {
-                Picker("Adapter", selection: $model.adapter) {
-                    ForEach(AppModel.Adapter.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L("Adapter"), selection: $model.adapter) {
+                    ForEach(AppModel.Adapter.allCases) { Text(L($0.rawValue)).tag($0) }
                 }
-                TextField("Adresse (hex)", text: $model.address)
-                TextField("Baudrate", text: $model.baud)
-                Toggle("Jedes Byte mit Komplement bestätigen", isOn: $model.byteHandshake)
-                Toggle("Schlüsselbyte 2 beantworten", isOn: $model.kw2Ack)
-                Toggle("Kabel liest eigene Sendebytes zurück", isOn: $model.cableEcho)
+                TextField(L("Adresse (hex)"), text: $model.address)
+                TextField(L("Baudrate"), text: $model.baud)
+                Toggle(L("Jedes Byte mit Komplement bestätigen"), isOn: $model.byteHandshake)
+                Toggle(L("Schlüsselbyte 2 beantworten"), isOn: $model.kw2Ack)
+                Toggle(L("Kabel liest eigene Sendebytes zurück"), isOn: $model.cableEcho)
             }
-            Text("Voreinstellung für Motronic 1.5: Adresse 10, 9600 Baud, Bestätigung je Byte an. „Automatisch“ erkennt einen OP-COM-Adapter am Namen des Anschlusses. Bei OP-COM gilt nur die Adresse; Anwahl und Bestätigungen übernimmt der Adapter selbst.")
+            Text(L("Voreinstellung für Motronic 1.5: Adresse 10, 9600 Baud, Bestätigung je Byte an. „Automatisch“ erkennt einen OP-COM-Adapter am Namen des Anschlusses. Bei OP-COM gilt nur die Adresse; Anwahl und Bestätigungen übernimmt der Adapter selbst."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button("Fertig") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("Fertig")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
