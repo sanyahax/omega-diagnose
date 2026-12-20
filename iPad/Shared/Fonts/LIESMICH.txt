@@ -1,0 +1,4 @@
+Hier die Schriftdatei ablegen (.otf oder .ttf), z. B. Eurostile Bold Extended.
+Beide Apps laden beim Start die erste Schriftdatei in diesem Ordner und benutzen sie
+für den Titel und die Zahlenwerte. Liegt keine hier, bleibt es bei der Systemschrift.
+Die Lizenz der Schrift muss das Einbetten in Apps erlauben.

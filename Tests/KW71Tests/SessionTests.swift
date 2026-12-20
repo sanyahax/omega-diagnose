@@ -1,0 +1,290 @@
+import XCTest
+@testable import KW71
+
+final class SessionTests: XCTestCase {
+    private func connected(_ ecu: SimulatedECU = SimulatedECU(), _ config: Config = Config()) throws -> Session {
+        let session = Session(link: ecu, config: config)
+        try session.connect()
+        return session
+    }
+
+    func testConnectReadsKeyWordAndIdentification() throws {
+        let session = try connected()
+        XCTAssertEqual(session.keyWord, 71)
+        XCTAssertEqual(session.idStrings, ["SIMULIERT M1.5", "C20NE"])
+    }
+
+    func testBlockBytesMatchTheKnownReadRamFrame() {
+        let block = Block(counter: 0, title: Title.readRAM, data: [0x01, 0x00, 0x36])
+        XCTAssertEqual(block.bytes, [0x06, 0x00, 0x01, 0x01, 0x00, 0x36, 0x03])
+    }
+
+    func testReadRam() throws {
+        let session = try connected()
+        XCTAssertEqual(try session.readRAM(address: 0x0036, count: 4), [0x36, 0x37, 0x38, 0x39])
+        XCTAssertEqual(try session.readRAM(address: 0x0100, count: 2), [0x00, 0x01])
+    }
+
+    func testReadAdc() throws {
+        let session = try connected()
+        XCTAssertEqual(try session.readADC(channel: 3), [0x00, 0x80])
+    }
+
+    func testMotronic15Conversions() {
+        XCTAssertEqual(Motronic15.rpm(coarse: 22, fine: 88), 880)
+        XCTAssertEqual(Motronic15.rpm(coarse: 100, fine: 255), 4000)
+        XCTAssertEqual(Motronic15.ignitionAdvance(128), 12)
+        XCTAssertEqual(Motronic15.injectionMilliseconds(0x06, 0x40), 3.2, accuracy: 0.001)
+        XCTAssertEqual(Motronic15.batteryVolts(203), 13.82, accuracy: 0.01)
+        XCTAssertEqual(Motronic15.volts(255), 5.0, accuracy: 0.001)
+        XCTAssertEqual(Motronic15.temperature(255), -32.8, accuracy: 0.1)
+        XCTAssertEqual(Motronic15.temperature(111), 52.7, accuracy: 0.1)
+        XCTAssertEqual(Motronic15.temperature(95), 60.4, accuracy: 0.1)
+        XCTAssertEqual(Motronic15.temperature(0), 118.3, accuracy: 0.1)
+        // Cold engine at the car: coolant D8, intake air D6.
+        XCTAssertEqual(Motronic15.temperature(0xD8), 1.7, accuracy: 0.2)
+        XCTAssertEqual(Motronic15.temperature(0xD6), 2.9, accuracy: 0.2)
+    }
+
+    func testMotronic15PollReturnsAllValues() throws {
+        let ecu = SimulatedECU()
+        ecu.animated = true
+        let readings = try Motronic15.poll(try connected(ecu))
+        XCTAssertEqual(readings.map(\.id), ["rpm", "battery", "coolant", "intake", "throttle", "airflow", "lambda", "octane", "advance", "injection"])
+        XCTAssertEqual(readings.first { $0.id == "advance" }?.value, "12.0")
+        XCTAssertEqual(readings.first { $0.id == "battery" }?.unit, "V")
+    }
+
+    func testNominalValuesAreJudgedOnlyWhenTheirConditionHolds() {
+        func reading(_ id: String) -> Reading { Reading(id: id, name: id, value: "", unit: "", raw: "") }
+        let cold = ["rpm": 1100.0, "coolant": 2, "throttle": 0.5, "battery": 13.8, "advance": 16]
+        XCTAssertNil(Motronic15.judged(reading("rpm"), cold).inTarget)
+        XCTAssertNil(Motronic15.judged(reading("advance"), cold).inTarget)
+        XCTAssertNil(Motronic15.judged(reading("coolant"), cold).inTarget)
+        XCTAssertEqual(Motronic15.judged(reading("battery"), cold).inTarget, true)
+        XCTAssertNotNil(Motronic15.judged(reading("rpm"), cold).target)
+
+        let warm = ["rpm": 950.0, "coolant": 90, "throttle": 0.5, "battery": 12.4, "advance": 10]
+        XCTAssertEqual(Motronic15.judged(reading("rpm"), warm).inTarget, false)
+        XCTAssertEqual(Motronic15.judged(reading("advance"), warm).inTarget, true)
+        XCTAssertEqual(Motronic15.judged(reading("battery"), warm).inTarget, false)
+        XCTAssertEqual(Motronic15.judged(reading("battery"), ["rpm": 0, "battery": 12.4]).inTarget, true)
+        XCTAssertNil(Motronic15.judged(reading("lambda"), ["lambda": 0.4]).target)
+    }
+
+    func testLearnedValuesAreReadFromFourRanges() throws {
+        let blocks = try Motronic15.readAdaptation(try connected())
+        XCTAssertEqual(blocks.map(\.address), [0x0201, 0x020E, 0x0249, 0x0256])
+        XCTAssertEqual(blocks[0].bytes, (1...13).map { UInt8($0) })
+        XCTAssertEqual(blocks[3].bytes.count, 13)
+    }
+
+    func testFaultMemoryReadAndClear() throws {
+        let session = try connected()
+        XCTAssertEqual(try session.readDTCRaw(), [[13, 0x40, 22, 203, 0], [73, 0x82, 60, 200, 0]])
+        try session.clearDTC()
+        XCTAssertEqual(try session.readDTCRaw(), [])
+    }
+
+    func testFaultDecoding() throws {
+        let faults = try Motronic15.readFaults(try connected())
+        XCTAssertEqual(faults.map(\.code), [13, 73])
+        XCTAssertEqual(faults[0].title, "Lambdasonde")
+        XCTAssertEqual(faults[0].status, ["liegt jetzt an"])
+        XCTAssertEqual(faults[0].raw, "0D 40 16 CB 00")
+        XCTAssertEqual(faults[1].status, ["sporadisch, liegt gerade nicht an", "Schluss nach Masse"])
+        XCTAssertEqual(Motronic15.decodeFaults([0, 0, 0, 0, 0, 99, 0, 0, 0, 0, 13, 0x40]).map(\.title), ["Unbekannter Fehlercode"])
+    }
+
+    func testKeepAliveAndRepeatedRequests() throws {
+        let session = try connected()
+        for _ in 0..<300 {
+            try session.keepAlive()
+            XCTAssertEqual(try session.readRAM(address: 0x10, count: 1), [0x10])
+        }
+    }
+
+    func testByteHandshakeAndKeyByteAcknowledge() throws {
+        let ecu = SimulatedECU()
+        ecu.byteHandshake = true
+        ecu.kw2Ack = true
+        var config = Config()
+        config.byteHandshake = true
+        config.kw2Ack = true
+        let session = try connected(ecu, config)
+        XCTAssertEqual(session.idStrings.count, 2)
+        XCTAssertEqual(try session.readRAM(address: 0x0036, count: 3), [0x36, 0x37, 0x38])
+        XCTAssertEqual(try session.readDTCRaw().count, 2)
+    }
+
+    func testAddressWithEvenBitCountGetsParityBit() throws {
+        let ecu = SimulatedECU()
+        ecu.address = 0x11
+        var config = Config()
+        config.address = 0x11
+        XCTAssertNoThrow(try connected(ecu, config))
+    }
+
+    func testWrongAddressGivesNoSync() {
+        var config = Config()
+        config.address = 0x16
+        XCTAssertThrowsError(try connected(SimulatedECU(), config)) {
+            XCTAssertEqual($0 as? KW71Error, .noSync)
+        }
+    }
+
+    func testUnknownCommandIsRejected() throws {
+        let session = try connected()
+        XCTAssertThrowsError(try session.request(0x7E)) {
+            XCTAssertEqual($0 as? KW71Error, .rejected)
+        }
+    }
+
+    func testReadBeyondMemoryIsRejected() throws {
+        let session = try connected()
+        XCTAssertThrowsError(try session.readRAM(address: 0x03FF, count: 4)) {
+            XCTAssertEqual($0 as? KW71Error, .rejected)
+        }
+    }
+
+    // MARK: OP-COM adapter
+
+    private func opcom(_ adapter: SimulatedOpcom = SimulatedOpcom()) throws -> OpcomSession {
+        adapter.adapterBaud = 115_200
+        let session = OpcomSession(link: adapter)
+        session.wakeTimeout = 0.05
+        session.answerTimeout = 0.2
+        try session.connect()
+        return session
+    }
+
+    func testOpcomConnectFindsBaudAndReadsIdentification() throws {
+        let session = try opcom()
+        XCTAssertEqual(session.adapterBaud, 115_200)
+        XCTAssertEqual(session.serialNumber, "OI123456-1234")
+        XCTAssertEqual(session.firmware, "1.99")
+        XCTAssertEqual(session.keyWord, 71)
+        XCTAssertEqual(session.idStrings, ["8630021620", "SIMULIERT", "C20NE"])
+    }
+
+    func testOpcomRequests() throws {
+        let adapter = SimulatedOpcom()
+        let session = try opcom(adapter)
+        XCTAssertEqual(try session.readRAM(address: 0x0124, count: 4), [0x24, 0x25, 0x26, 0x27])
+        XCTAssertEqual(try session.readADC(channel: 3), [0x00, 0x80])
+        XCTAssertEqual(try Motronic15.readFaults(session).map(\.code), [13, 73])
+        try session.clearDTC()
+        XCTAssertEqual(try session.readDTCRaw(), [])
+        XCTAssertEqual(try Motronic15.poll(session).count, 10)
+        XCTAssertThrowsError(try session.readRAM(address: 0xFFF0, count: 13)) {
+            XCTAssertEqual($0 as? KW71Error, .rejected)
+        }
+        // The session survives a refused request and a long idle stretch.
+        for _ in 0..<50 { try session.keepAlive() }
+        XCTAssertEqual(try session.readADC(channel: 1), [0x00, 0x80])
+        try session.end()
+    }
+
+    func testOpcomWithoutControlUnitOrAdapter() {
+        let wrongAddress = OpcomSession(link: SimulatedOpcom(), address: 0x11)
+        wrongAddress.wakeTimeout = 0.05
+        XCTAssertThrowsError(try wrongAddress.connect()) { XCTAssertEqual($0 as? KW71Error, .noSync) }
+
+        let silent = SimulatedOpcom()
+        silent.adapterBaud = 1234
+        let session = OpcomSession(link: silent)
+        session.adapterBaud = 9600
+        XCTAssertThrowsError(try session.connect()) { XCTAssertEqual($0 as? OpcomError, .noAdapter) }
+    }
+
+    func testRealFaultRecordAndEmptyMemory() {
+        // Recorded from the Omega: code 31 as one record, and a single 00 for an empty memory.
+        let faults = Motronic15.decodeFaults([0x1F, 0x60, 0xC2, 0xEE, 0x14])
+        XCTAssertEqual(faults.map(\.code), [31])
+        XCTAssertEqual(faults[0].title, "Kurbelwellensensor")
+        XCTAssertEqual(faults[0].status, ["liegt jetzt an", "verzögert gespeichert"])
+        XCTAssertEqual(Motronic15.decodeFaults([0x00]), [])
+    }
+
+    /// Replays a session recorded by the OP-COM program at the car, when a capture is at hand:
+    /// OPCOM_CAPTURE=<zlib file from DebugFiles> swift test --filter testRecordedSession
+    func testRecordedSessionReplay() throws {
+        guard let path = ProcessInfo.processInfo.environment["OPCOM_CAPTURE"] else {
+            throw XCTSkip("no capture given")
+        }
+        let packed = try Data(contentsOf: URL(fileURLWithPath: path))
+        let raw = try (packed.dropFirst(2) as NSData).decompressed(using: .zlib) as Data
+        let link = ReplayLink([UInt8](raw))
+        let session = OpcomSession(link: link)
+        session.adapterBaud = 1
+        try session.connect()
+        XCTAssertEqual(session.keyWord, 71)
+        XCTAssertEqual(session.idStrings.count, 3)
+        let first = try Motronic15.readFaults(session)
+        let second = try Motronic15.readFaults(session)
+        XCTAssertEqual(first, second)
+        XCTAssertEqual(first.map(\.code), [31])
+        try session.end()
+        XCTAssertEqual(link.mismatches, [])
+        XCTAssertTrue(link.hostFramesLeft == 0, "\(link.hostFramesLeft) recorded commands were never sent")
+    }
+}
+
+/// Plays back the adapter's side of a recorded session and checks that the program
+/// sends exactly the commands the original program sent, in the same order.
+private final class ReplayLink: ByteLink {
+    let echoesTx = false
+    private var frames: [[UInt8]] = []
+    private var position = 0
+    private var rx: [UInt8] = []
+    private var incoming: [UInt8] = []
+    var mismatches: [String] = []
+
+    private static let hostCommands: Set<UInt8> = [0xFF, 0xAB, 0xAA, 0xAC, 0x74, 0x73, 0x82, 0x20, 0x17, 0x18]
+
+    init(_ log: [UInt8]) {
+        var i = 0
+        while i + 3 <= log.count {
+            let n = Int(log[i]) | Int(log[i + 1]) << 8
+            guard i + n + 3 <= log.count else { break }
+            frames.append(Array(log[i..<i + n + 3]))
+            i += n + 3
+        }
+    }
+
+    private func isHost(_ frame: [UInt8]) -> Bool { Self.hostCommands.contains(frame[2]) }
+    var hostFramesLeft: Int { frames[position...].filter(isHost).count }
+
+    func setBaud(_ baud: Int) {}
+    func setBreak(_ on: Bool) {}
+    func sleep(_ seconds: TimeInterval) {}
+    func discardInput() { rx.removeAll() }
+    func readByte(timeout: TimeInterval) -> UInt8? { rx.isEmpty ? nil : rx.removeFirst() }
+
+    func write(_ bytes: [UInt8]) {
+        incoming += bytes
+        while incoming.count >= 3 {
+            let n = Int(incoming[0]) | Int(incoming[1]) << 8
+            guard incoming.count >= n + 3 else { return }
+            let sent = Array(incoming[0..<n + 3])
+            incoming.removeFirst(n + 3)
+            // Everything the adapter reported before the next recorded command has arrived by now.
+            while position < frames.count, !isHost(frames[position]) { rx += frames[position]; position += 1 }
+            guard position < frames.count else { mismatches.append("extra \(sent)"); return }
+            if frames[position] != sent { mismatches.append("sent \(sent), recorded \(frames[position])") }
+            position += 1
+            while position < frames.count, !isHost(frames[position]) { rx += frames[position]; position += 1 }
+        }
+    }
+}
+
+final class VehicleTests: XCTestCase {
+    func testIdentificationReadsLikeTheLabel() {
+        let ids = ["8630021620", "4407537621", "05615309GG"]
+        XCTAssertEqual(Vehicle.identification(idStrings: ids),
+                       ["Bosch 0 261 200 368", "Software 1 267 357 044", "GM 90 351 650 GG"])
+        XCTAssertEqual(Vehicle.name(idStrings: ids), "OPEL OMEGA A 2.0i")
+        XCTAssertEqual(Vehicle.identification(idStrings: ["SIMULIERT M1.5"]), ["SIMULIERT M1.5"])
+        XCTAssertNil(Vehicle.name(idStrings: ["1234"]))
+    }
+}

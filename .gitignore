@@ -1,0 +1,14 @@
+.build/
+.swiftpm/
+*.app/
+iPad/build/
+xcuserdata/
+.DS_Store
+# Lizenzpflichtige Schrift und Steuergeräte-Abbilder gehören nicht ins Repository.
+iPad/Shared/Fonts/*.ttf
+iPad/Shared/Fonts/*.otf
+Kennfelder/
+*.bin
+*.ori
+# Aus project.yml erzeugt (xcodegen generate); enthaelt sonst die eigene Team-ID.
+iPad/*.xcodeproj/
