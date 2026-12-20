@@ -1,10 +1,44 @@
-# Omega Diagnose
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Omega Diagnose">
+</p>
 
-Eigenes Diagnoseprogramm für ältere Opel mit Bosch Motronic über die KW71-Diagnoseleitung.
+<h1 align="center">Omega Diagnose</h1>
 
-**Getestet am Opel Omega A 2.0i (C20NE, Bosch Motronic 1.5, Steuergerät 0 261 200 368).
-Andere Modelle und Steuergeräte sind offen:** Sie können funktionieren, sind aber nicht geprüft.
-Rückmeldungen dazu sind willkommen.
+<h3 align="center">Diagnose für ältere Opel mit Bosch Motronic 1.5</h3>
+
+<p align="center"><b>Selbst geschrieben. Mac, iPad, iPhone und CarPlay. Ohne Windows.</b></p>
+
+<p align="center">
+  Steuergerät auslesen über die KW71-Diagnoseleitung: Messwerte live, Fehlerspeicher, Lernwerte –<br>
+  mit einem OP-COM-Adapter oder einem einfachen KKL-Kabel.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Lizenz-Alle%20Rechte%20vorbehalten-blue" alt="Lizenz: Alle Rechte vorbehalten">
+  <img src="https://img.shields.io/badge/Plattform-macOS%20%C2%B7%20iPadOS%20%C2%B7%20iOS-lightgrey" alt="Plattform: macOS, iPadOS, iOS">
+  <img src="https://img.shields.io/badge/Status-Experimentell-orange" alt="Status: Experimentell">
+  <img src="https://img.shields.io/github/stars/sanyahax/omega-diagnose?style=flat&label=stars" alt="Sterne">
+</p>
+
+<p align="center">
+  <a href="#kompatibilität">Läuft es an meinem Auto?</a> ·
+  <a href="#was-es-kann">Funktionen</a> ·
+  <a href="#bauen">Bauen</a> ·
+  <a href="https://github.com/sanyahax/omega-diagnose/issues">Problem melden</a>
+</p>
+
+> [!WARNING]
+> **Getestet nur am Opel Omega A 2.0i** (C20NE, Bosch Motronic 1.5, Steuergerät 0 261 200 368).
+> Andere Modelle und Steuergeräte sind offen: Sie können funktionieren, sind aber nicht geprüft.
+> Bei ihnen können Messwerte und Lernwerte falsch sein. Rückmeldungen sind willkommen.
+
+## Vorschau
+
+<p align="center">
+  <img src="docs/ipad.png" width="420" alt="iPad-App mit Messwerten aus der eingebauten Simulation">
+</p>
+
+<p align="center"><sub>iPad-App im Simulator, Werte aus der eingebauten Simulation.</sub></p>
 
 ## Kompatibilität
 
