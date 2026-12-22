@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- All other texts come from the L10n table in the core module. -->
+    <string name="app_name" translatable="false">Omega Diagnose</string>
+</resources>

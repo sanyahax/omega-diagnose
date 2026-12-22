@@ -10,7 +10,7 @@
 
 <h3 align="center">Diagnose für ältere Opel mit Bosch Motronic 1.5</h3>
 
-<p align="center"><b>Selbst geschrieben. Mac, iPad, iPhone und CarPlay. Ohne Windows.</b></p>
+<p align="center"><b>Selbst geschrieben. Mac, iPad, iPhone und CarPlay – dazu Windows und Android.</b></p>
 
 <p align="center">
   Steuergerät auslesen über die KW71-Diagnoseleitung: Messwerte live, Fehlerspeicher, Lernwerte –<br>
@@ -43,6 +43,20 @@
 </p>
 
 <p align="center"><sub>iPad-App im Simulator, Werte aus der eingebauten Simulation.</sub></p>
+
+<p align="center">
+  <img src="docs/windows.png" width="560" alt="Windows-Programm mit Messwerten aus der Simulation">
+</p>
+
+<p align="center"><sub>Windows-Programm, auf dem Mac gestartet, Werte aus der Simulation.</sub></p>
+
+<p align="center">
+  <img src="docs/android.png" width="250" alt="Android-App: Messwerte">
+  &nbsp;
+  <img src="docs/android-fehlerspeicher.png" width="250" alt="Android-App: Fehlerspeicher">
+</p>
+
+<p align="center"><sub>Android-App im Emulator: Messwerte und Fehlerspeicher der Simulation.</sub></p>
 
 ## Kompatibilität
 
@@ -92,6 +106,8 @@ Wer ein solches Fahrzeug ausliest, kann die gemeldete Kennung als Issue einreich
 | Kommandozeile `omegadiag` | `Sources/omegadiag` | am Auto getestet |
 | iPad-App mit USB-Treiber für den OP-COM-Adapter | `iPad/` | nur im Simulator geprüft |
 | iPhone-App „Omega Anzeige“ mit CarPlay-Liste | `iPad/Phone` | läuft auf dem iPhone, Bluetooth-Strecke und CarPlay nicht geprüft |
+| Windows-Programm (Rust) | `Windows/` | Tests und Simulation geprüft; unter Windows und am Auto noch nicht |
+| Android-App (Kotlin) für den OP-COM-Adapter am USB-Anschluss | `Android/` | Tests und Simulation im Emulator geprüft; mit Adapter und am Auto noch nicht |
 
 ## Voraussetzungen
 
@@ -122,6 +138,10 @@ swift test
 ```
 
 iPad und iPhone: siehe [iPad/README.md](iPad/README.md).
+
+Windows: siehe [Windows/README.md](Windows/README.md).
+
+Android: siehe [Android/README.md](Android/README.md).
 
 ## Schrift
 

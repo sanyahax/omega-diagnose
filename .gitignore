@@ -12,3 +12,5 @@ Kennfelder/
 *.ori
 # Aus project.yml erzeugt (xcodegen generate); enthaelt sonst die eigene Team-ID.
 iPad/*.xcodeproj/
+# Rust (Windows-Programm)
+Windows/target/

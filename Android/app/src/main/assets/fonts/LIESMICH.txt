@@ -1,0 +1,10 @@
+Schrift für Titel und große Zahlen
+==================================
+
+Liegt in diesem Ordner eine Schriftdatei (.otf oder .ttf), nimmt die App die erste
+(nach Dateinamen sortiert) für die Titelzeile und die großen Zahlen. Ohne Datei
+wird die Systemschrift verwendet.
+
+Gedacht ist Eurostile Bold Extended. Die Schrift ist lizenzpflichtig und darf
+nicht ins Repository; Schriftdateien in diesem Ordner sind deshalb per .gitignore
+ausgeschlossen. Wer eine Lizenz hat, legt die Datei vor dem Bauen selbst hier ab.

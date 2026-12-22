@@ -10,7 +10,7 @@
 
 <h3 align="center">Диагностика старых Opel с Bosch Motronic 1.5</h3>
 
-<p align="center"><b>Написано с нуля. Mac, iPad, iPhone и CarPlay. Без Windows.</b></p>
+<p align="center"><b>Написано с нуля. Mac, iPad, iPhone и CarPlay — а также Windows и Android.</b></p>
 
 <p align="center">
   Чтение блока управления двигателем по диагностической линии KW71: текущие параметры, память ошибок, адаптации –<br>
@@ -43,6 +43,20 @@
 </p>
 
 <p align="center"><sub>Приложение для iPad в симуляторе, значения из встроенной симуляции.</sub></p>
+
+<p align="center">
+  <img src="docs/windows-ru.png" width="560" alt="Программа для Windows с параметрами из симуляции">
+</p>
+
+<p align="center"><sub>Программа для Windows, запущена на Mac, значения из симуляции.</sub></p>
+
+<p align="center">
+  <img src="docs/android-ru.png" width="250" alt="Приложение для Android: параметры">
+  &nbsp;
+  <img src="docs/android-fehlerspeicher.png" width="250" alt="Приложение для Android: память ошибок">
+</p>
+
+<p align="center"><sub>Приложение для Android в эмуляторе: параметры (по-русски) и память ошибок (по-немецки) из симуляции.</sub></p>
 
 ## Совместимость
 
@@ -92,6 +106,8 @@
 | Командная строка `omegadiag` | `Sources/omegadiag` | проверено на автомобиле |
 | Приложение для iPad с USB-драйвером адаптера OP-COM | `iPad/` | проверено только в симуляторе |
 | Приложение для iPhone «Omega Anzeige» со списком CarPlay | `iPad/Phone` | работает на iPhone; связь по Bluetooth и CarPlay не проверены |
+| Программа для Windows (Rust) | `Windows/` | тесты и симуляция проверены; под Windows и на автомобиле ещё нет |
+| Приложение для Android (Kotlin) для адаптера OP-COM через USB | `Android/` | тесты и симуляция проверены в эмуляторе; с адаптером и на автомобиле ещё нет |
 
 ## Требования
 
@@ -122,6 +138,10 @@ swift test
 ```
 
 iPad и iPhone: см. [iPad/README.md](iPad/README.md) (на немецком).
+
+Windows: см. [Windows/README.md](Windows/README.md) (на немецком).
+
+Android: см. [Android/README.md](Android/README.md) (на немецком).
 
 ## Шрифт
 

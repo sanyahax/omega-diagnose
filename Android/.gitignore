@@ -1,0 +1,21 @@
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+# Signing keys never belong in the repository.
+*.jks
+*.keystore
+keystore.properties
+# The intended typeface (Eurostile Bold Extended) is commercial and must not be committed.
+app/src/main/assets/fonts/*.ttf
+app/src/main/assets/fonts/*.otf
+app/src/main/assets/fonts/*.TTF
+app/src/main/assets/fonts/*.OTF

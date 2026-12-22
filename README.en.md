@@ -10,7 +10,7 @@
 
 <h3 align="center">Diagnostics for older Opels with Bosch Motronic 1.5</h3>
 
-<p align="center"><b>Written from scratch. Mac, iPad, iPhone and CarPlay. No Windows.</b></p>
+<p align="center"><b>Written from scratch. Mac, iPad, iPhone and CarPlay – plus Windows and Android.</b></p>
 
 <p align="center">
   Read the engine control unit over the KW71 diagnostic line: live values, fault memory, learned values –<br>
@@ -43,6 +43,20 @@
 </p>
 
 <p align="center"><sub>iPad app in the simulator, values from the built-in simulation.</sub></p>
+
+<p align="center">
+  <img src="docs/windows-en.png" width="560" alt="Windows program showing live values from the simulation">
+</p>
+
+<p align="center"><sub>Windows program, started on a Mac, values from the simulation.</sub></p>
+
+<p align="center">
+  <img src="docs/android.png" width="250" alt="Android app: live values">
+  &nbsp;
+  <img src="docs/android-fehlerspeicher.png" width="250" alt="Android app: fault memory">
+</p>
+
+<p align="center"><sub>Android app in the emulator (shown in German): live values and fault memory of the simulation.</sub></p>
 
 ## Compatibility
 
@@ -92,6 +106,8 @@ If you read such a car, you can submit the reported identification as an issue.
 | Command line `omegadiag` | `Sources/omegadiag` | tested on the car |
 | iPad app with a USB driver for the OP-COM adapter | `iPad/` | checked in the simulator only |
 | iPhone app “Omega Anzeige” with a CarPlay list | `iPad/Phone` | runs on the iPhone; Bluetooth link and CarPlay not verified |
+| Windows program (Rust) | `Windows/` | tests and simulation verified; not yet run on Windows or at the car |
+| Android app (Kotlin) for the OP-COM adapter on the USB port | `Android/` | tests and simulation verified in the emulator; not yet with the adapter or at the car |
 
 ## Requirements
 
@@ -122,6 +138,10 @@ swift test
 ```
 
 iPad and iPhone: see [iPad/README.md](iPad/README.md) (German).
+
+Windows: see [Windows/README.md](Windows/README.md) (German).
+
+Android: see [Android/README.md](Android/README.md) (German).
 
 ## Font
 

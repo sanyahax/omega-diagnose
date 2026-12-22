@@ -1,0 +1,16 @@
+[package]
+name = "kw71"
+description = "KW71 diagnostics for Bosch Motronic 1.5, with OP-COM adapter support"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[features]
+default = ["serial"]
+# A real serial port (COM port on Windows). Without it only the simulations remain.
+serial = ["dep:serialport"]
+
+[dependencies]
+serialport = { version = "4.10", default-features = false, optional = true }
+sys-locale = "0.3"
+rand = "0.9"
