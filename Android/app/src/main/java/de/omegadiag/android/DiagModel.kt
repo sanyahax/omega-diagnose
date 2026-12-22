@@ -16,7 +16,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import de.omegadiag.kw71.Config
 import de.omegadiag.kw71.DiagnosticException
 import de.omegadiag.kw71.DiagnosticSession
@@ -26,6 +29,10 @@ import de.omegadiag.kw71.MemoryBlock
 import de.omegadiag.kw71.Motronic15
 import de.omegadiag.kw71.OpcomSession
 import de.omegadiag.kw71.Reading
+import de.omegadiag.kw71.RelayFrame
+import de.omegadiag.kw71.RelayLink
+import de.omegadiag.kw71.RelayPicture
+import de.omegadiag.kw71.RelayReading
 import de.omegadiag.kw71.Session
 import de.omegadiag.kw71.SimulatedECU
 import de.omegadiag.kw71.Vehicle
@@ -51,6 +58,8 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
     enum class Port(val label: String) {
         Simulation("Simulation"),
         Opcom("OP-COM (USB)"),
+        /** A second device sits at the adapter and sends the readings over Bluetooth. */
+        Relay("Bluetooth"),
     }
 
     var status by mutableStateOf<Status>(Status.Disconnected)
@@ -75,11 +84,21 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
         private set
 
     val isSimulation: Boolean get() = port == Port.Simulation
+    val isRelay: Boolean get() = port == Port.Relay
+    /** While receiving over Bluetooth: where the chain to the control unit stands. */
+    var relayHeadline by mutableStateOf("")
+        private set
+    private var relayTitle by mutableStateOf("OPEL OMEGA")
+    private val relayListener: (RelayPicture) -> Unit = { showRelay(it) }
     val isBusy: Boolean get() = status == Status.Connecting || status == Status.Connected
 
     /** The title line: the car's name once its control unit was recognised. */
     val title: String
-        get() = if (status == Status.Connected) Vehicle.title(idStrings) else "OPEL OMEGA"
+        get() = when {
+            status != Status.Connected -> "OPEL OMEGA"
+            isRelay -> relayTitle
+            else -> Vehicle.title(idStrings)
+        }
 
     private val usb = application.getSystemService(Context.USB_SERVICE) as UsbManager
     private val main = Handler(Looper.getMainLooper())
@@ -105,12 +124,18 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
+        // The car screen shows what this phone's own connection reads.
+        viewModelScope.launch {
+            snapshotFlow { localFrame() }.collect { LiveHub.local = it }
+        }
         ContextCompat.registerReceiver(application, permissionReceiver, IntentFilter(permissionAction),
                                        ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onCleared() {
         stop.set(true)
+        LiveHub.local = null
+        stopRelay()
         getApplication<Application>().unregisterReceiver(permissionReceiver)
         queue.execute {
             runCatching { session?.end() }
@@ -128,6 +153,8 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
         faultMessage = null
         learned = null
         learnedMessage = null
+
+        if (port == Port.Relay) return startRelay()
 
         var device: UsbDevice? = null
         if (port == Port.Opcom) {
@@ -178,6 +205,7 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
             ecu.animated = true
             Session(ecu, Config())
         }
+        Port.Relay -> throw IllegalStateException()
         Port.Opcom -> {
             val opened = UsbSerialLink.open(usb, device!!)
             link = opened
@@ -187,6 +215,12 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
 
     fun disconnect() {
         stop.set(true)
+        if (isRelay) {
+            stopRelay()
+            readings = emptyList()
+            status = Status.Disconnected
+            return
+        }
         if (awaitingPermission) {
             awaitingPermission = false
             status = Status.Disconnected
@@ -198,6 +232,50 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
             closeLink()
             main.post { if (isBusy) status = Status.Disconnected }
         }
+    }
+
+    /** The permissions Android still has to ask for before "Verbinden" can work. */
+    fun missingPermissions(): Array<String> =
+        if (isRelay) RelayReceiver.missingPermissions(getApplication()) else emptyArray()
+
+    private fun localFrame(): RelayFrame? {
+        if (isRelay) return null
+        val state = when (status) {
+            Status.Disconnected -> return null
+            Status.Connecting -> RelayFrame.State.connecting
+            Status.Connected -> RelayFrame.State.connected
+            is Status.Failed -> RelayFrame.State.failed
+        }
+        return RelayFrame(state, title, readings.map(::RelayReading))
+    }
+
+    private fun startRelay() {
+        status = Status.Connecting
+        RelayReceiver.listeners.add(relayListener)
+        RelayReceiver.acquire(this, getApplication())
+        showRelay(RelayReceiver.picture)
+    }
+
+    private fun stopRelay() {
+        RelayReceiver.listeners.remove(relayListener)
+        RelayReceiver.release(this)
+    }
+
+    private fun showRelay(picture: RelayPicture) {
+        if (!isRelay || !isBusy) return
+        val link = picture.link
+        if (link is RelayLink.Unavailable) {
+            stopRelay()
+            readings = emptyList()
+            status = Status.Failed(link.reason)
+            return
+        }
+        relayHeadline = picture.headline
+        relayTitle = picture.title
+        val values = picture.readings
+        readings = values.map { Reading(it.id, it.name, it.value, it.unit, "", it.target, it.inTarget) }
+        status = if (picture.frame?.state == RelayFrame.State.connected && link == RelayLink.Connected && !picture.stale)
+            Status.Connected else Status.Connecting
     }
 
     fun readFaults() {

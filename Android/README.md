@@ -43,6 +43,29 @@ steht in `local.properties` (`sdk.dir=…`, die Datei gehört nicht ins Reposito
 
 Oder den Ordner `Android` in Android Studio öffnen.
 
+## Bluetooth-Empfang und Android Auto
+
+Die App zeigt die Messwerte auch auf dem Bildschirm des Autoradios (Android Auto): eine Liste,
+eine Zeile je Wert, wie die CarPlay-Liste der iPhone-App. Nimmt das Radio weniger Zeilen an,
+als es Werte gibt, stehen die übrigen als zweite Zeile dabei.
+
+Woher die Werte kommen:
+
+- **Adapter am Telefon:** geht nur mit drahtlosem Android Auto, weil das Kabel zum Radio sonst
+  den USB-Anschluss belegt.
+- **Bluetooth:** Ein zweites Gerät mit Omega Diagnose hängt am Diagnosestecker und sendet;
+  das Telefon am Radio empfängt (Quelle „Bluetooth“, dann „Verbinden“). Senden kann bisher
+  nur die iPad-App; sie muss dabei im Vordergrund bleiben. Fehlerspeicher und Lernwerte gibt es
+  nur am sendenden Gerät.
+
+![Empfang über Bluetooth, hier mit Vorführdaten](../docs/android-bluetooth.png)
+
+Android Auto zeigt Apps, die nicht aus dem Play Store stammen, erst nach einer Freigabe:
+in den Einstellungen von Android Auto mehrmals auf „Version“ tippen, dann im Menü
+„Entwicklereinstellungen“ den Punkt „Unbekannte Quellen“ einschalten. Die App meldet sich
+dort in der Kategorie für vernetzte Geräte an; über den Play Store ließe Google eine
+Diagnose-App für Android Auto nicht zu.
+
 ## Schrift
 
 Liegt in `app/src/main/assets/fonts/` eine Schriftdatei (.otf/.ttf), wird die erste für
@@ -57,12 +80,22 @@ die Schrift ist lizenzpflichtig und deshalb nicht im Repository (siehe `LIESMICH
 - Die App im Android-Emulator (Telefon, Android 16) mit der Simulation: Verbinden, Messwerte,
   Lernwerte, Fehlerspeicher lesen und löschen, Protokoll, Hoch- und Querformat,
   Deutsch, Englisch und Russisch.
+- Das Bluetooth-Format (Tests in `core`): Zerlegen und Zusammensetzen, ein Datensatz in der
+  Schreibweise des iPads, kaputte Eingaben.
+- Der Bluetooth-Empfang im Emulator mit Vorführdaten
+  (`adb shell am start -n de.omegadiag.android/.MainActivity --ez relayDemo true`).
+- Die Android-Auto-Liste als Test ohne Auto (`./gradlew :app:testDebugUnitTest`): Sie wird so
+  aufgebaut, wie das Radio sie abfragt, und die Bibliothek prüft dabei ihre Grenzen.
 
 ## Was nicht geprüft ist
 
 - **Der echte OP-COM-Adapter an einem Android-Gerät.** Der USB-Teil (`UsbSerialLink.kt`,
   Erlaubnis-Abfrage) ist geschrieben, aber noch nie mit einem Adapter gelaufen. Die
   OP-COM-Sitzung selbst ist dieselbe wie am Mac und iPad und dort am Auto erprobt.
+- **Android Auto an einem Radio** und auch im Prüfprogramm von Google (Desktop Head Unit):
+  Die Liste ist nur im Test gebaut, noch nie auf einem Autobildschirm angezeigt worden.
+- **Bluetooth mit einem echten Sender.** Der Emulator hat kein Bluetooth; der Empfang vom iPad
+  ist ungetestet.
 - Ein Tablet. Die Darstellung mit Seitenleiste wurde nur am quer gehaltenen Telefon angesehen.
 - Der Test mit einer aufgezeichneten OP-COM-Sitzung läuft nur, wenn eine Aufzeichnung
   angegeben wird (`OPCOM_CAPTURE=<Datei> ./gradlew :core:test`); sie liegt nicht im Repository.

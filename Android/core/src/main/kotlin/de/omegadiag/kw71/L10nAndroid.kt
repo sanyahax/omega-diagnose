@@ -22,4 +22,31 @@ internal val androidTable: Map<String, Pair<String, String>> = mapOf(
     "Sollwerte laut Prüfanleitung (Motor warm, Leerlauf): Leerlaufregler Abweichung 82–153, Integrator 96–160, Kennfeldkorrektur 75–175 · Lambda-Integrator 108–148, Leerlauf-Kennfeld 68–188, Teillast-Kennfeld 112–144. Die Mitte ist 128." to
         Pair("Nominal values from the test instructions (engine warm, idling): idle control deviation 82–153, integrator 96–160, map correction 75–175 · lambda integrator 108–148, idle map 68–188, part-load map 112–144. The centre is 128.",
              "Номинальные значения по инструкции проверки (двигатель прогрет, холостой ход): регулятор холостого хода — отклонение 82–153, интегратор 96–160, коррекция по карте 75–175 · лямбда-интегратор 108–148, карта холостого хода 68–188, карта частичной нагрузки 112–144. Середина — 128."),
+    // Bluetooth reception and the Android Auto screen.
+    "Bluetooth" to Pair("Bluetooth", "Bluetooth"),
+    "Suche das Gerät am Diagnosestecker …" to
+        Pair("Searching for the device at the diagnostic connector …", "Поиск устройства у диагностического разъёма …"),
+    "Das Gerät am Diagnosestecker sendet keine Werte" to
+        Pair("The device at the diagnostic connector is not sending values", "Устройство у диагностического разъёма не передаёт значения"),
+    "Das Gerät am Diagnosestecker ist nicht mit dem Auto verbunden" to
+        Pair("The device at the diagnostic connector is not connected to the car", "Устройство у диагностического разъёма не подключено к автомобилю"),
+    "Keine Verbindung zum Steuergerät" to
+        Pair("No connection to the control unit", "Нет связи с блоком управления"),
+    "Die Werte kommen vom Gerät am Diagnosestecker." to
+        Pair("The values come from the device at the diagnostic connector.", "Значения приходят с устройства у диагностического разъёма."),
+    "Omega Diagnose auf dem Telefon öffnen und „Bluetooth“ oder den Adapter wählen." to
+        Pair("Open Omega Diagnose on the phone and choose “Bluetooth” or the adapter.", "Откройте Omega Diagnose на телефоне и выберите «Bluetooth» или адаптер."),
+    "%@ – außerhalb Soll" to
+        Pair("%@ – out of range", "%@ – вне нормы"),
+    "Bluetooth ist ausgeschaltet" to
+        Pair("Bluetooth is turned off", "Bluetooth выключен"),
+    "Bluetooth ist für diese App nicht erlaubt" to
+        Pair("Bluetooth is not allowed for this app", "Bluetooth для этого приложения не разрешён"),
+    "Bluetooth fehlt auf diesem Gerät" to
+        Pair("This device has no Bluetooth", "На этом устройстве нет Bluetooth"),
+    "Ein zweites Gerät mit Omega Diagnose (zum Beispiel das iPad) hängt am Diagnosestecker und sendet die Messwerte. „Verbinden“ sucht es." to
+        Pair("A second device running Omega Diagnose (the iPad, for example) sits at the diagnostic connector and sends the live values. “Connect” looks for it.",
+             "Второе устройство с Omega Diagnose (например, iPad) подключено к диагностическому разъёму и передаёт параметры. «Подключить» начинает поиск."),
+    "Nur am Gerät, das am Diagnosestecker hängt." to
+        Pair("Only on the device at the diagnostic connector.", "Только на устройстве у диагностического разъёма."),
 )

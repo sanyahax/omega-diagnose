@@ -52,6 +52,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -166,10 +168,15 @@ private fun TitleBar(title: String, model: DiagModel, display: Boolean) {
         BasicText(title, Modifier.weight(1f),
                   style = if (display) omega(20.sp) else TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
                   maxLines = 1, autoSize = TextAutoSize.StepBased(10.sp, if (display) 20.sp else 18.sp, 1.sp))
+        // Bluetooth needs a permission Android asks for at the first try.
+        val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model.connect() }
         if (model.isBusy) {
             TextButton(onClick = { model.disconnect() }) { Text(L("Trennen"), fontSize = 16.sp) }
         } else {
-            TextButton(onClick = { model.connect() }) { Text(L("Verbinden"), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = {
+                val missing = model.missingPermissions()
+                if (missing.isEmpty()) model.connect() else ask.launch(missing)
+            }) { Text(L("Verbinden"), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -245,12 +252,14 @@ private fun StatusPanel(model: DiagModel, compact: Boolean) {
     }
     val title = when (status) {
         DiagModel.Status.Disconnected -> L("Nicht verbunden")
-        DiagModel.Status.Connecting -> L("Steuergerät wird geweckt …")
+        DiagModel.Status.Connecting -> if (model.isRelay) model.relayHeadline else L("Steuergerät wird geweckt …")
         DiagModel.Status.Connected -> L("Verbunden")
         is DiagModel.Status.Failed -> L("Keine Verbindung")
     }
     val detail = when {
         status is DiagModel.Status.Failed -> status.message
+        model.isRelay && model.isBusy -> L("Die Werte kommen vom Gerät am Diagnosestecker.")
+        model.isRelay -> L("Ein zweites Gerät mit Omega Diagnose (zum Beispiel das iPad) hängt am Diagnosestecker und sendet die Messwerte. „Verbinden“ sucht es.")
         status == DiagModel.Status.Connected -> {
             val id = Vehicle.identification(model.idStrings).joinToString(" · ")
             val unverified = if (Vehicle.isVerified(model.idStrings)) "" else "\n" + Vehicle.unverifiedNotice
@@ -473,9 +482,11 @@ private fun FaultsPage(model: DiagModel) {
 private fun ActionBar(model: DiagModel, message: String?, buttons: @Composable (enabled: Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().background(BarFill).padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        buttons(model.status == DiagModel.Status.Connected)
-        if (message != null) {
-            Text(message, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 17.sp, color = Secondary,
+        // Fault memory and learned values need the K-line itself, not the relayed readings.
+        buttons(model.status == DiagModel.Status.Connected && !model.isRelay)
+        val shown = if (model.isRelay) L("Nur am Gerät, das am Diagnosestecker hängt.") else message
+        if (shown != null) {
+            Text(shown, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 17.sp, color = Secondary,
                  textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

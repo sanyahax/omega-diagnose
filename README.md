@@ -109,7 +109,7 @@ Wer ein solches Fahrzeug ausliest, kann die gemeldete Kennung als Issue einreich
 | iPad-App mit USB-Treiber für den OP-COM-Adapter | `iPad/` | nur im Simulator geprüft |
 | iPhone-App „Omega Anzeige“ mit CarPlay-Liste | `iPad/Phone` | läuft auf dem iPhone, Bluetooth-Strecke und CarPlay nicht geprüft |
 | Windows-Programm (Rust) | `Windows/` | Tests und Simulation geprüft; unter Windows und am Auto noch nicht |
-| Android-App (Kotlin) für den OP-COM-Adapter am USB-Anschluss | `Android/` | Tests und Simulation im Emulator geprüft; mit Adapter und am Auto noch nicht |
+| Android-App (Kotlin) für den OP-COM-Adapter am USB-Anschluss, mit Android-Auto-Liste und Bluetooth-Empfang | `Android/` | Tests und Simulation im Emulator geprüft; mit Adapter, am Auto und an einem Radio noch nicht |
 
 ## Voraussetzungen
 
