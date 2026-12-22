@@ -22,13 +22,15 @@
   <img src="https://img.shields.io/badge/Platform-macOS%20%C2%B7%20iPadOS%20%C2%B7%20iOS-lightgrey" alt="macOS, iPadOS, iOS">
   <img src="https://img.shields.io/badge/Status-Experimental-orange" alt="Experimental">
   <img src="https://img.shields.io/github/stars/sanyahax/omega-diagnose?style=flat&label=stars" alt="stars">
+  <a href="https://ko-fi.com/ajkdev"><img src="https://img.shields.io/badge/Ko--fi-Support-ff5e5b?logo=kofi&logoColor=white" alt="Ko-fi"></a>
 </p>
 
 <p align="center">
   <a href="#compatibility">Does it work on my car?</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#building">Building</a> ·
-  <a href="https://github.com/sanyahax/omega-diagnose/issues">Report a problem</a>
+  <a href="https://github.com/sanyahax/omega-diagnose/issues">Report a problem</a> ·
+  <a href="https://ko-fi.com/ajkdev">☕ Support</a>
 </p>
 
 > [!WARNING]
@@ -138,6 +140,8 @@ swift test
 ```
 
 iPad and iPhone: see [iPad/README.md](iPad/README.md) (German).
+
+Ready-built files for Windows and Android are under [Releases](https://github.com/sanyahax/omega-diagnose/releases) (`.exe` and `.apk`, pre-release).
 
 Windows: see [Windows/README.md](Windows/README.md) (German).
 

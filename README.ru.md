@@ -22,13 +22,15 @@
   <img src="https://img.shields.io/badge/%D0%9F%D0%BB%D0%B0%D1%82%D1%84%D0%BE%D1%80%D0%BC%D0%B0-macOS%20%C2%B7%20iPadOS%20%C2%B7%20iOS-lightgrey" alt="macOS, iPadOS, iOS">
   <img src="https://img.shields.io/badge/%D0%A1%D1%82%D0%B0%D1%82%D1%83%D1%81-%D0%AD%D0%BA%D1%81%D0%BF%D0%B5%D1%80%D0%B8%D0%BC%D0%B5%D0%BD%D1%82-orange" alt="%D0%AD%D0%BA%D1%81%D0%BF%D0%B5%D1%80%D0%B8%D0%BC%D0%B5%D0%BD%D1%82">
   <img src="https://img.shields.io/github/stars/sanyahax/omega-diagnose?style=flat&label=stars" alt="stars">
+  <a href="https://ko-fi.com/ajkdev"><img src="https://img.shields.io/badge/Ko--fi-Поддержать-ff5e5b?logo=kofi&logoColor=white" alt="Ko-fi"></a>
 </p>
 
 <p align="center">
   <a href="#совместимость">Подойдёт ли к моей машине?</a> ·
   <a href="#возможности">Возможности</a> ·
   <a href="#сборка">Сборка</a> ·
-  <a href="https://github.com/sanyahax/omega-diagnose/issues">Сообщить о проблеме</a>
+  <a href="https://github.com/sanyahax/omega-diagnose/issues">Сообщить о проблеме</a> ·
+  <a href="https://ko-fi.com/ajkdev">☕ Поддержать</a>
 </p>
 
 > [!WARNING]
@@ -138,6 +140,8 @@ swift test
 ```
 
 iPad и iPhone: см. [iPad/README.md](iPad/README.md) (на немецком).
+
+Готовые файлы для Windows и Android лежат в разделе [Releases](https://github.com/sanyahax/omega-diagnose/releases) (`.exe` и `.apk`, предварительная версия).
 
 Windows: см. [Windows/README.md](Windows/README.md) (на немецком).
 
