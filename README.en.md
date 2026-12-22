@@ -109,7 +109,7 @@ If you read such a car, you can submit the reported identification as an issue.
 | iPad app with a USB driver for the OP-COM adapter | `iPad/` | checked in the simulator only |
 | iPhone app “Omega Anzeige” with a CarPlay list | `iPad/Phone` | runs on the iPhone; Bluetooth link and CarPlay not verified |
 | Windows program (Rust) | `Windows/` | tests and simulation verified; not yet run on Windows or at the car |
-| Android app (Kotlin) for the OP-COM adapter on the USB port, with an Android Auto list and Bluetooth reception | `Android/` | tests and simulation verified in the emulator; not yet with the adapter, at the car or on a head unit |
+| Android app (Kotlin) for an OP-COM adapter or KKL cable on the USB port, with an Android Auto list and Bluetooth reception | `Android/` | tests and simulation verified in the emulator; not yet with the adapter, at the car or on a head unit |
 
 ## Requirements
 

@@ -8,6 +8,13 @@ internal val androidTable: Map<String, Pair<String, String>> = mapOf(
     "Kein OP-COM-Adapter gefunden. Steckt er per USB-OTG-Kabel am Gerät?" to
         Pair("No OP-COM adapter found. Is it plugged into the device with a USB OTG cable?",
              "Адаптер OP-COM не найден. Подключён ли он к устройству кабелем USB-OTG?"),
+    "Kein KKL-Kabel gefunden. Steckt es per USB-OTG-Kabel am Gerät?" to
+        Pair("No KKL cable found. Is it plugged into the device with a USB OTG cable?",
+             "Кабель KKL не найден. Подключён ли он к устройству кабелем USB-OTG?"),
+    "KKL-Kabel (USB)" to
+        Pair("KKL cable (USB)", "Кабель KKL (USB)"),
+    "Dieser USB-Adapter wird nicht unterstützt (%@)." to
+        Pair("This USB adapter is not supported (%@).", "Этот USB-адаптер не поддерживается (%@)."),
     "Der Zugriff auf den USB-Adapter wurde nicht erlaubt." to
         Pair("Access to the USB adapter was not allowed.",
              "Доступ к USB-адаптеру не был разрешён."),

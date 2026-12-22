@@ -4,6 +4,7 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import com.hoho.android.usbserial.driver.FtdiSerialDriver
 import com.hoho.android.usbserial.driver.UsbSerialPort
+import com.hoho.android.usbserial.driver.UsbSerialProber
 import de.omegadiag.kw71.ByteLink
 import de.omegadiag.kw71.DiagnosticException
 import de.omegadiag.kw71.L
@@ -14,14 +15,14 @@ import kotlin.math.ceil
 class UsbLinkException(override val description: String) : DiagnosticException()
 
 /**
- * The OP-COM adapter on the device's USB port (USB OTG). The adapter contains an FT232R;
- * usb-serial-for-android drives it. Set up like the iPad app does: 8N1, no flow control,
- * 2 ms latency, DTR on, RTS off.
+ * An adapter on the device's USB port (USB OTG), driven by usb-serial-for-android: the OP-COM
+ * adapter (FT232R) or a plain KKL cable (FT232, CH340, CP210x, PL2303). Set up like the iPad
+ * app does: 8N1, no flow control, 2 ms latency on an FT232, DTR on, RTS off.
  *
  * Not tested with a real adapter yet.
  */
-class UsbSerialLink private constructor(private val port: UsbSerialPort) : ByteLink, Closeable {
-    override val echoesTx = false
+class UsbSerialLink private constructor(private val port: UsbSerialPort,
+                                        override val echoesTx: Boolean) : ByteLink, Closeable {
     private val pending = ArrayDeque<Int>()
     // A multiple of the FT232's packet size, so the driver can strip the status bytes of every packet.
     private val buffer = ByteArray(512)
@@ -30,14 +31,28 @@ class UsbSerialLink private constructor(private val port: UsbSerialPort) : ByteL
         const val VENDOR_ID = 0x0403
         const val PRODUCT_ID = 0x6001
 
+        /** The OP-COM adapter: an FT232R with FTDI's own numbers. */
         fun findDevice(manager: UsbManager): UsbDevice? =
             manager.deviceList.values.firstOrNull { it.vendorId == VENDOR_ID && it.productId == PRODUCT_ID }
 
-        /** The caller must hold the USB permission for the device. */
-        fun open(manager: UsbManager, device: UsbDevice): UsbSerialLink {
+        /** A KKL cable: any USB serial chip the driver library knows. */
+        fun findSerial(manager: UsbManager): UsbDevice? {
+            val prober = UsbSerialProber.getDefaultProber()
+            return manager.deviceList.values.firstOrNull { prober.probeDevice(it) != null }
+        }
+
+        /**
+         * The caller must hold the USB permission for the device.
+         * `echoesTx`: a KKL cable reads back what it sends, the OP-COM adapter does not.
+         */
+        fun open(manager: UsbManager, device: UsbDevice, echoesTx: Boolean = false): UsbSerialLink {
+            val driver = UsbSerialProber.getDefaultProber().probeDevice(device)
+                ?: if (device.vendorId == VENDOR_ID) FtdiSerialDriver(device)
+                   else throw UsbLinkException(L("Dieser USB-Adapter wird nicht unterstützt (%@).",
+                                                 "%04X:%04X".format(device.vendorId, device.productId)))
             val connection = manager.openDevice(device)
                 ?: throw UsbLinkException(L("Der Zugriff auf den USB-Adapter wurde nicht erlaubt."))
-            val port = FtdiSerialDriver(device).ports[0]
+            val port = driver.ports[0]
             try {
                 port.open(connection)
                 // Answer after 2 ms instead of 16, so single bytes do not wait in the chip.
@@ -50,7 +65,7 @@ class UsbSerialLink private constructor(private val port: UsbSerialPort) : ByteL
                 connection.close()
                 throw UsbLinkException(L("%@ fehlgeschlagen: %@", L("Adapter öffnen"), e.message ?: "$e"))
             }
-            return UsbSerialLink(port)
+            return UsbSerialLink(port, echoesTx)
         }
     }
 
@@ -97,6 +112,13 @@ class UsbSerialLink private constructor(private val port: UsbSerialPort) : ByteL
         pending.clear()
         try {
             port.purgeHwBuffers(false, true)
+        } catch (e: UnsupportedOperationException) {
+            // Not every chip can empty its buffer on command: read until nothing is left.
+            try {
+                while (port.read(buffer, 20) > 0) { /* drop */ }
+            } catch (io: IOException) {
+                throw UsbLinkException(L("%@ fehlgeschlagen: %@", L("Empfangspuffer leeren"), io.message ?: "$io"))
+            }
         } catch (e: Exception) {
             throw UsbLinkException(L("%@ fehlgeschlagen: %@", L("Empfangspuffer leeren"), e.message ?: "$e"))
         }

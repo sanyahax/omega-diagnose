@@ -5,7 +5,7 @@ einer Bosch Motronic 1.5 (Opel C20NE, Protokoll KW71) über einen OP-COM-Adapter
 des Telefons oder Tablets. Ohne Auto lässt sich alles mit der eingebauten Simulation ansehen.
 
 Oberfläche und Verhalten entsprechen der iPad-App: Seiten „Messwerte“, „Lernwerte“,
-„Fehlerspeicher“ und „Protokoll“, Auswahl Simulation / OP-COM (USB), dunkle Darstellung,
+„Fehlerspeicher“ und „Protokoll“, Auswahl Simulation / OP-COM (USB) / KKL-Kabel (USB), dunkle Darstellung,
 Deutsch, Englisch und Russisch nach der Sprache des Geräts.
 
 ![Messwerte in der Simulation](../docs/android.png)
@@ -89,6 +89,10 @@ die Schrift ist lizenzpflichtig und deshalb nicht im Repository (siehe `LIESMICH
 
 ## Was nicht geprüft ist
 
+- **Ein KKL-Kabel am Auto.** Die Verbindungsart „KKL-Kabel (USB)“ weckt das Steuergerät selbst
+  (5 Baud über die Break-Leitung) und spricht KW71 direkt. Unterstützt werden Kabel mit FT232,
+  CH340/CH341, CP2102 und PL2303. Das läuft bisher nur gegen die Simulation; an einem echten
+  Steuergerät hat es noch niemand bestätigt.
 - **Der echte OP-COM-Adapter an einem Android-Gerät.** Der USB-Teil (`UsbSerialLink.kt`,
   Erlaubnis-Abfrage) ist geschrieben, aber noch nie mit einem Adapter gelaufen. Die
   OP-COM-Sitzung selbst ist dieselbe wie am Mac und iPad und dort am Auto erprobt.

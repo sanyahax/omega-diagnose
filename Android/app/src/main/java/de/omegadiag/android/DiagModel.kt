@@ -58,6 +58,8 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
     enum class Port(val label: String) {
         Simulation("Simulation"),
         Opcom("OP-COM (USB)"),
+        /** A plain KKL cable: this device does the 5-baud wake-up and the KW71 timing itself. */
+        Kkl("KKL-Kabel (USB)"),
         /** A second device sits at the adapter and sends the readings over Bluetooth. */
         Relay("Bluetooth"),
     }
@@ -114,9 +116,9 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
         override fun onReceive(context: Context, intent: Intent) {
             if (!awaitingPermission) return
             awaitingPermission = false
-            val device = UsbSerialLink.findDevice(usb)
+            val device = findAdapter(port)
             if (device != null && usb.hasPermission(device)) {
-                start(Port.Opcom, device)
+                start(port, device)
             } else {
                 status = Status.Failed(L("Der Zugriff auf den USB-Adapter wurde nicht erlaubt."))
             }
@@ -157,10 +159,12 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
         if (port == Port.Relay) return startRelay()
 
         var device: UsbDevice? = null
-        if (port == Port.Opcom) {
-            device = UsbSerialLink.findDevice(usb)
+        if (port == Port.Opcom || port == Port.Kkl) {
+            device = findAdapter(port)
             if (device == null) {
-                status = Status.Failed(L("Kein OP-COM-Adapter gefunden. Steckt er per USB-OTG-Kabel am Gerät?"))
+                status = Status.Failed(
+                    if (port == Port.Kkl) L("Kein KKL-Kabel gefunden. Steckt es per USB-OTG-Kabel am Gerät?")
+                    else L("Kein OP-COM-Adapter gefunden. Steckt er per USB-OTG-Kabel am Gerät?"))
                 return
             }
             if (!usb.hasPermission(device)) {
@@ -176,6 +180,9 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
         }
         start(port, device)
     }
+
+    private fun findAdapter(port: Port): UsbDevice? =
+        if (port == Port.Kkl) UsbSerialLink.findSerial(usb) else UsbSerialLink.findDevice(usb)
 
     private fun start(port: Port, device: UsbDevice?) {
         status = Status.Connecting
@@ -210,6 +217,12 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
             val opened = UsbSerialLink.open(usb, device!!)
             link = opened
             OpcomSession(opened)
+        }
+        Port.Kkl -> {
+            // A KKL cable reads back every byte it sends.
+            val opened = UsbSerialLink.open(usb, device!!, echoesTx = true)
+            link = opened
+            Session(opened, Config())
         }
     }
 

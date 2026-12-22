@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The FT232 in the OP-COM adapter: USB 0403:6001. -->
+<!-- USB serial chips found in OP-COM adapters and KKL cables. -->
 <resources>
+    <!-- FT232 (OP-COM adapter, KKL cables): 0403:6001 -->
     <usb-device vendor-id="1027" product-id="24577" />
+    <!-- CH340 / CH341 (KKL cables): 1A86:7523, 1A86:5523 -->
+    <usb-device vendor-id="6790" product-id="29987" />
+    <usb-device vendor-id="6790" product-id="21795" />
+    <!-- CP2102: 10C4:EA60 -->
+    <usb-device vendor-id="4292" product-id="60000" />
+    <!-- PL2303: 067B:2303 -->
+    <usb-device vendor-id="1659" product-id="8963" />
 </resources>
