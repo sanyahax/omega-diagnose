@@ -354,6 +354,7 @@ impl App {
                     detail.push(vehicle::unverified_notice());
                 }
             }
+            Status::Disconnected => detail.push(l("Am besten bei stehendem Motor verbinden.")),
             _ => {}
         }
         card(false).show(ui, |ui| {

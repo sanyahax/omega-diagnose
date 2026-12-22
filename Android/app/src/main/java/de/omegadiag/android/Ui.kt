@@ -268,7 +268,7 @@ private fun StatusPanel(model: DiagModel, compact: Boolean) {
         }
         model.awaitingPermission -> L("Warte auf die Erlaubnis für den USB-Adapter …")
         model.isSimulation -> L("Erfundene Werte, ohne Auto.")
-        else -> L("Adapter per USB-OTG-Kabel am Gerät und am Auto anstecken, Zündung an, dann „Verbinden“.")
+        else -> L("Adapter per USB-OTG-Kabel am Gerät und am Auto anstecken, Zündung an, dann „Verbinden“.") + " " + L("Am besten bei stehendem Motor verbinden.")
     }
     Column(Modifier.padding(if (compact) PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp) else PaddingValues(12.dp))
                .fillMaxWidth().background(CardFill, CardShape)

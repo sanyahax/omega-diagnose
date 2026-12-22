@@ -148,8 +148,24 @@ class Session(private val link: ByteLink, val config: Config = Config()) : Diagn
             transmit(inv(kw2))
         }
 
+        // Some control units wait for the complement of key byte 2 and repeat sync and key
+        // bytes until it comes. A block never starts with 55, so the repeat is unmistakable.
+        var first: Int? = null
+        if (!config.kw2Ack) {
+            val byte = read(config.blockTimeout, L("Blockanfang"))
+            if (byte == 0x55) {
+                read(config.byteTimeout, L("Schlüsselbyte 1"))
+                val again = read(config.byteTimeout, L("Schlüsselbyte 2"))
+                link.sleep(0.03)
+                transmit(inv(again))
+                trace?.invoke("SYNC 55  (wiederholt)  KW2-ACK ${hex2(inv(again))}")
+            } else {
+                first = byte
+            }
+        }
+
         // The control unit introduces itself with ASCII blocks until it sends a plain ACK.
-        idStrings = collectAnswers().filter { it.title == Title.ascii }.mapNotNull { idString(it.data) }
+        idStrings = collectAnswers(first).filter { it.title == Title.ascii }.mapNotNull { idString(it.data) }
     }
 
     /** 7 data bits, odd parity, one stop bit at 5 baud, bit-banged with the break line. */
@@ -183,10 +199,12 @@ class Session(private val link: ByteLink, val config: Config = Config()) : Diagn
         return collectAnswers()
     }
 
-    private fun collectAnswers(): List<Block> {
+    private fun collectAnswers(firstLength: Int? = null): List<Block> {
         val answers = mutableListOf<Block>()
+        var first = firstLength
         while (true) {
-            val block = receive()
+            val block = receive(first)
+            first = null
             if (block.title == Title.ack) return answers
             if (block.title == Title.nak) throw KW71Error.Rejected
             answers.add(block)
@@ -214,8 +232,9 @@ class Session(private val link: ByteLink, val config: Config = Config()) : Diagn
         trace?.invoke("TX  " + hex(bytes))
     }
 
-    private fun receive(): Block {
-        val length = read(config.blockTimeout, L("Blockanfang"))
+    /** `first` is the length byte when the caller has already read it. */
+    private fun receive(first: Int? = null): Block {
+        val length = first ?: read(config.blockTimeout, L("Blockanfang"))
         if (length < 3) throw KW71Error.MalformedBlock(L("Länge %@", "$length"))
         if (config.byteHandshake) transmit(inv(length))
         val body = mutableListOf<Int>()

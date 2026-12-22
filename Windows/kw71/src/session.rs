@@ -214,10 +214,10 @@ impl Session {
         Ok(())
     }
 
-    fn collect_answers(&mut self) -> Result<Vec<Block>, Error> {
+    fn collect_answers(&mut self, mut first: Option<u8>) -> Result<Vec<Block>, Error> {
         let mut answers = Vec::new();
         loop {
-            let block = self.receive()?;
+            let block = self.receive(first.take())?;
             if block.title == title::ACK {
                 return Ok(answers);
             }
@@ -251,8 +251,12 @@ impl Session {
         Ok(())
     }
 
-    fn receive(&mut self) -> Result<Block, Error> {
-        let length = self.read(self.config.block_timeout, l("Blockanfang"))?;
+    /// `first` is the length byte when the caller has already read it.
+    fn receive(&mut self, first: Option<u8>) -> Result<Block, Error> {
+        let length = match first {
+            Some(byte) => byte,
+            None => self.read(self.config.block_timeout, l("Blockanfang"))?,
+        };
         if length < 3 {
             return Err(Error::MalformedBlock(lf("Länge %@", &[&length.to_string()])));
         }
@@ -336,15 +340,31 @@ impl DiagnosticSession for Session {
             self.transmit(!kw2)?;
         }
 
+        // Some control units wait for the complement of key byte 2 and repeat sync and key
+        // bytes until it comes. A block never starts with 55, so the repeat is unmistakable.
+        let mut first = None;
+        if !self.config.kw2_ack {
+            let byte = self.read(self.config.block_timeout, l("Blockanfang"))?;
+            if byte == 0x55 {
+                self.read(self.config.byte_timeout, l("Schlüsselbyte 1"))?;
+                let again = self.read(self.config.byte_timeout, l("Schlüsselbyte 2"))?;
+                self.link.sleep(Duration::from_millis(30));
+                self.transmit(!again)?;
+                self.trace(format!("SYNC 55  (wiederholt)  KW2-ACK {:02X}", !again));
+            } else {
+                first = Some(byte);
+            }
+        }
+
         // The control unit introduces itself with ASCII blocks until it sends a plain ACK.
         self.id_strings =
-            self.collect_answers()?.iter().filter(|b| b.title == title::ASCII).filter_map(|b| id_string(&b.data)).collect();
+            self.collect_answers(first)?.iter().filter(|b| b.title == title::ASCII).filter_map(|b| id_string(&b.data)).collect();
         Ok(())
     }
 
     fn request(&mut self, title: u8, data: &[u8]) -> Result<Vec<Block>, Error> {
         self.send(title, data)?;
-        self.collect_answers()
+        self.collect_answers(None)
     }
 
     fn keep_alive(&mut self) -> Result<(), Error> {

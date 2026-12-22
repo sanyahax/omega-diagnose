@@ -119,6 +119,7 @@ pub(crate) static TABLE: &[(&str, &str, &str)] = &[
     ("Trennen", "Disconnect", "Отключить"),
     ("Verbinden", "Connect", "Подключить"),
     ("Nicht verbunden", "Not connected", "Не подключено"),
+    ("Am besten bei stehendem Motor verbinden.", "Best connect with the engine stopped.", "Лучше подключаться при заглушенном двигателе."),
     ("Steuergerät wird geweckt, das dauert etwa 2 Sekunden …", "Waking the control unit, this takes about 2 seconds …", "Блок управления пробуждается, это занимает около 2 секунд …"),
     ("Steuergerät wird geweckt …", "Waking the control unit …", "Блок управления пробуждается …"),
     (" (Simulation, erfundene Werte)", " (simulation, invented values)", " (симуляция, вымышленные значения)"),

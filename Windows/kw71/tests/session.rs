@@ -119,6 +119,15 @@ fn keep_alive_and_repeated_requests() {
 }
 
 #[test]
+fn repeated_sync_gets_key_byte_acknowledge() {
+    let mut ecu = SimulatedEcu::new();
+    ecu.kw2_ack = true;
+    let mut session = connected_with(ecu, Config::default()).unwrap();
+    assert_eq!(session.id_strings().len(), 2);
+    assert_eq!(session.read_ram(0x0036, 3).unwrap(), [0x36, 0x37, 0x38]);
+}
+
+#[test]
 fn key_byte_acknowledge_and_plain_blocks() {
     let mut ecu = SimulatedEcu::new();
     ecu.kw2_ack = true;

@@ -68,6 +68,8 @@ class SimulatedECU : ByteLink {
             queued = ArrayDeque(idBlocks.map { Pair(Title.ascii, it.toByteArray(Charsets.UTF_8).map { b -> b.toInt() and 0xFF }) })
             if (kw2Ack) waitingForKw2Ack = true else sendNext()
         }
+        // Without the answer to key byte 2 it starts over, like a real one.
+        if (rx.isEmpty() && waitingForKw2Ack) rx.addAll(listOf(0x55, 0xC7, 0x80))
         return rx.removeFirstOrNull()
     }
 

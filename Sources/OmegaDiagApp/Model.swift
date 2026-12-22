@@ -141,6 +141,27 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Remembered learned values
+
+    @Published var snapshots: [LearnedSnapshot] = LearnedStore.load()
+
+    /// Cells that differ from the last remembered state: address → the value then.
+    var learnedChanges: [Int: UInt8] {
+        guard let learned, let last = snapshots.last else { return [:] }
+        return LearnedSnapshot.changes(from: last.blocks, to: learned)
+    }
+
+    func rememberLearned(note: String) {
+        guard let learned else { return }
+        snapshots.append(LearnedSnapshot(note: note.trimmingCharacters(in: .whitespaces), blocks: learned, readings: readings))
+        LearnedStore.save(snapshots)
+    }
+
+    func forgetSnapshots() {
+        snapshots = []
+        LearnedStore.save(snapshots)
+    }
+
     func readLearned() {
         queue.async { [self] in
             guard let session else { return }

@@ -164,8 +164,24 @@ public final class Session: DiagnosticSession {
             try transmit(~kw2)
         }
 
+        // Some control units wait for the complement of key byte 2 and repeat sync and key
+        // bytes until it comes. A block never starts with 55, so the repeat is unmistakable.
+        var first: UInt8?
+        if !config.kw2Ack {
+            let byte = try read(config.blockTimeout, L("Blockanfang"))
+            if byte == 0x55 {
+                _ = try read(config.byteTimeout, L("Schlüsselbyte 1"))
+                let again = try read(config.byteTimeout, L("Schlüsselbyte 2"))
+                link.sleep(0.03)
+                try transmit(~again)
+                trace?(String(format: "SYNC 55  (wiederholt)  KW2-ACK %02X", ~again))
+            } else {
+                first = byte
+            }
+        }
+
         // The control unit introduces itself with ASCII blocks until it sends a plain ACK.
-        idStrings = try collectAnswers().filter { $0.title == Title.ascii }.compactMap { idString($0.data) }
+        idStrings = try collectAnswers(first: first).filter { $0.title == Title.ascii }.compactMap { idString($0.data) }
     }
 
     /// 7 data bits, odd parity, one stop bit at 5 baud, bit-banged with the break line.
@@ -199,10 +215,12 @@ public final class Session: DiagnosticSession {
         return try collectAnswers()
     }
 
-    private func collectAnswers() throws -> [Block] {
+    private func collectAnswers(first: UInt8? = nil) throws -> [Block] {
         var answers: [Block] = []
+        var first = first
         while true {
-            let block = try receive()
+            let block = try receive(first: first)
+            first = nil
             if block.title == Title.ack { return answers }
             if block.title == Title.nak { throw KW71Error.rejected }
             answers.append(block)
@@ -230,8 +248,9 @@ public final class Session: DiagnosticSession {
         trace?("TX  " + hex(bytes))
     }
 
-    private func receive() throws -> Block {
-        let length = try read(config.blockTimeout, L("Blockanfang"))
+    /// `first` is the length byte when the caller has already read it.
+    private func receive(first: UInt8? = nil) throws -> Block {
+        let length = try first ?? read(config.blockTimeout, L("Blockanfang"))
         guard length >= 3 else { throw KW71Error.malformedBlock(L("Länge %@", "\(length)")) }
         if config.byteHandshake { try transmit(~length) }
         var body: [UInt8] = []

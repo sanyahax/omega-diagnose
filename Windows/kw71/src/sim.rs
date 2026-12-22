@@ -211,6 +211,10 @@ impl ByteLink for SimulatedEcu {
                 self.send_next();
             }
         }
+        // Without the answer to key byte 2 it starts over, like a real one.
+        if self.rx.is_empty() && self.waiting_for_kw2_ack {
+            self.rx.extend_from_slice(&[0x55, 0xC7, 0x80]);
+        }
         Ok(if self.rx.is_empty() { None } else { Some(self.rx.remove(0)) })
     }
 

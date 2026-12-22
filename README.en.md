@@ -133,6 +133,14 @@ swift build
 .build/debug/omegadiag values --simulate
 ```
 
+Listening in: `omegadiag --port /dev/cu.usbserial-… sniff --out capture.txt` uses a second KKL cable to
+record what another diagnostic device says to the control unit on the K-line, split into KW71 blocks.
+Nothing is sent. `omegadiag --simulate sniff` shows the output without a car. Not yet tried at the car.
+
+Comparing learned values: in the Mac and iPad apps “Remember this state” stores the learned-value cells
+with the time, a note and the readings. On the next read, changed cells are marked orange; “Copy all”
+gives every state as text. Nothing in the control unit changes.
+
 Tests:
 
 ```sh

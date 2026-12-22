@@ -163,7 +163,7 @@ struct StatusPanel: View {
         default:
             return model.isSimulation
                 ? L("Erfundene Werte, ohne Auto.")
-                : L("Adapter am iPad und am Auto anstecken, Zündung an, dann „Verbinden“.")
+                : L("Adapter am iPad und am Auto anstecken, Zündung an, dann „Verbinden“.") + " " + L("Am besten bei stehendem Motor verbinden.")
         }
     }
 }
@@ -273,19 +273,25 @@ struct LearnedView: View {
             if let blocks = model.learned {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
+                        SnapshotBar()
                         ForEach(blocks) { block in
                             Card {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text(L("Speicher ab %@", String(format: "%04X", block.address))).font(.system(size: 17, weight: .semibold))
                                     LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                                         ForEach(Array(block.bytes.enumerated()), id: \.offset) { offset, byte in
+                                            let before = model.learnedChanges[block.address + offset]
                                             VStack(spacing: 2) {
                                                 Text("\(byte)")
                                                     .font(.omega(19, weight: .semibold))
                                                     .monospacedDigit()
+                                                    .foregroundStyle(before == nil ? Color.white : Color.orange)
                                                 Text(String(format: "%04X", block.address + offset))
                                                     .font(.caption2.monospaced())
                                                     .foregroundStyle(.secondary)
+                                                Text(before.map { L("vorher %@", "\($0)") } ?? " ")
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.orange)
                                             }
                                         }
                                     }
@@ -311,6 +317,46 @@ struct LearnedView: View {
         .safeAreaInset(edge: .top) {
             ActionBar(message: model.learnedMessage) {
                 Button(L("Lernwerte lesen")) { model.readLearned() }.buttonStyle(.bordered)
+            }
+        }
+    }
+}
+
+/// Remembering the learned values, to see later which cells moved.
+struct SnapshotBar: View {
+    @EnvironmentObject private var model: PadModel
+    @State private var note = ""
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    TextField(L("Notiz, z. B. „kalt, Motor aus“"), text: $note)
+                        .textFieldStyle(.roundedBorder)
+                    Button(L("Stand merken")) {
+                        model.rememberLearned(note: note)
+                        note = ""
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                if let last = model.snapshots.last {
+                    HStack {
+                        Text(L("Gemerkte Stände: %@", "\(model.snapshots.count)")).foregroundStyle(.secondary)
+                        Spacer()
+                        Button(L("Alle kopieren")) { UIPasteboard.general.string = LearnedSnapshot.report(model.snapshots) }
+                            .buttonStyle(.bordered)
+                        Button(L("Stände löschen"), role: .destructive) { model.forgetSnapshots() }
+                            .buttonStyle(.bordered)
+                    }
+                    Text(L("Orange: seit dem zuletzt gemerkten Stand (%@) geändert.",
+                           last.date.formatted(date: .abbreviated, time: .shortened) + (last.note.isEmpty ? "" : ", " + last.note)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(L("Merken speichert die Zellen mit Uhrzeit und Messwerten in der App. Am Steuergerät ändert das nichts."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }

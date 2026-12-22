@@ -16,10 +16,15 @@ public struct Reading: Identifiable, Equatable {
 }
 
 /// A stretch of control-unit memory, read as it is.
-public struct MemoryBlock: Identifiable, Equatable {
+public struct MemoryBlock: Identifiable, Equatable, Codable {
     public let address: Int
     public let bytes: [UInt8]
     public var id: Int { address }
+
+    public init(address: Int, bytes: [UInt8]) {
+        self.address = address
+        self.bytes = bytes
+    }
 }
 
 /// Bosch Motronic 1.5 as fitted to the Opel C20NE / 20NE.

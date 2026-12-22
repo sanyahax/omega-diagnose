@@ -266,6 +266,8 @@ public enum L10n {
             ("Connect", "Подключить"),
         "Nicht verbunden":
             ("Not connected", "Не подключено"),
+        "Am besten bei stehendem Motor verbinden.":
+            ("Best connect with the engine stopped.", "Лучше подключаться при заглушенном двигателе."),
         "Steuergerät wird geweckt, das dauert etwa 2 Sekunden …":
             ("Waking the control unit, this takes about 2 seconds …", "Блок управления пробуждается, это занимает около 2 секунд …"),
         "Steuergerät wird geweckt …":
@@ -406,6 +408,23 @@ public enum L10n {
             ("Reading from the device", "Чтение с устройства"),
         "Lesen":
             ("Read", "Считать"),
+        "Stand merken":
+            ("Remember this state", "Запомнить состояние"),
+        "Notiz, z. B. „kalt, Motor aus“":
+            ("Note, e.g. “cold, engine off”", "Заметка, напр. «холодный, двигатель выключен»"),
+        "Gemerkte Stände: %@":
+            ("Remembered states: %@", "Сохранённых состояний: %@"),
+        "Alle kopieren":
+            ("Copy all", "Копировать все"),
+        "Stände löschen":
+            ("Delete states", "Удалить состояния"),
+        "vorher %@":
+            ("was %@", "было %@"),
+        "Orange: seit dem zuletzt gemerkten Stand (%@) geändert.":
+            ("Orange: changed since the last remembered state (%@).", "Оранжевым: изменилось с последнего сохранённого состояния (%@)."),
+        "Merken speichert die Zellen mit Uhrzeit und Messwerten in der App. Am Steuergerät ändert das nichts.":
+            ("Remembering stores the cells with the time and the readings in the app. It changes nothing in the control unit.",
+             "Сохранение записывает ячейки со временем и показаниями в приложении. В блоке управления ничего не меняется."),
     ]
 }
 

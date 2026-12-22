@@ -118,6 +118,18 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(try session.readDTCRaw().count, 2)
     }
 
+    func testRepeatedSyncGetsKeyByteAcknowledge() throws {
+        let ecu = SimulatedECU()
+        ecu.kw2Ack = true
+        var lines: [String] = []
+        let session = Session(link: ecu, config: Config())
+        session.trace = { lines.append($0) }
+        try session.connect()
+        XCTAssertEqual(session.idStrings.count, 2)
+        XCTAssertTrue(lines.contains("SYNC 55  (wiederholt)  KW2-ACK 7F"))
+        XCTAssertEqual(try session.readRAM(address: 0x0036, count: 3), [0x36, 0x37, 0x38])
+    }
+
     func testAddressWithEvenBitCountGetsParityBit() throws {
         let ecu = SimulatedECU()
         ecu.address = 0x11

@@ -129,6 +129,18 @@ class SessionTests {
         assertEquals(2, session.readDTCRaw().size)
     }
 
+    @Test fun repeatedSyncGetsKeyByteAcknowledge() {
+        val ecu = SimulatedECU()
+        ecu.kw2Ack = true
+        val lines = mutableListOf<String>()
+        val session = Session(ecu, Config())
+        session.trace = { lines.add(it) }
+        session.connect()
+        assertEquals(2, session.idStrings.size)
+        assertEquals(true, lines.contains("SYNC 55  (wiederholt)  KW2-ACK 7F"))
+        assertEquals(listOf(0x36, 0x37, 0x38), session.readRAM(0x0036, 3))
+    }
+
     @Test fun addressWithEvenBitCountGetsParityBit() {
         val ecu = SimulatedECU()
         ecu.address = 0x11
@@ -333,7 +345,7 @@ class LocalizationTests {
             }
             return found
         }
-        assertEquals(189, translationTable.size)
+        assertEquals(190, translationTable.size)
         for ((german, other) in L10n.table) {
             assertEquals("English: $german", placeholders(german), placeholders(other.first))
             assertEquals("Russian: $german", placeholders(german), placeholders(other.second))

@@ -133,6 +133,15 @@ swift build
 .build/debug/omegadiag values --simulate
 ```
 
+Mithören: `omegadiag --port /dev/cu.usbserial-… sniff --out mitschnitt.txt` zeichnet mit einem zweiten
+KKL-Kabel auf, was ein anderes Diagnosegerät auf der K-Leitung mit dem Steuergerät spricht, zerlegt in
+KW71-Blöcke. Es wird nichts gesendet. `omegadiag --simulate sniff` zeigt die Ausgabe ohne Auto.
+Am Auto ist das Mithören noch nicht erprobt.
+
+Lernwerte vergleichen: In der Mac- und iPad-App speichert „Stand merken“ die Lernwert-Zellen mit Uhrzeit,
+Notiz und Messwerten. Beim nächsten Lesen sind geänderte Zellen orange markiert; „Alle kopieren“ gibt
+alle Stände als Text aus. Am Steuergerät ändert das nichts.
+
 Tests:
 
 ```sh

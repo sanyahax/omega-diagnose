@@ -66,6 +66,8 @@ public final class SimulatedECU: ByteLink {
             queued = idBlocks.map { (Title.ascii, Array($0.utf8)) }
             if kw2Ack { waitingForKw2Ack = true } else { sendNext() }
         }
+        // Without the answer to key byte 2 it starts over, like a real one.
+        if rx.isEmpty && waitingForKw2Ack { rx += [0x55, 0xC7, 0x80] }
         return rx.isEmpty ? nil : rx.removeFirst()
     }
 

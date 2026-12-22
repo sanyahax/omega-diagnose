@@ -241,6 +241,8 @@ internal val translationTable: Map<String, Pair<String, String>> = mapOf(
         Pair("Connect", "Подключить"),
     "Nicht verbunden" to
         Pair("Not connected", "Не подключено"),
+    "Am besten bei stehendem Motor verbinden." to
+        Pair("Best connect with the engine stopped.", "Лучше подключаться при заглушенном двигателе."),
     "Steuergerät wird geweckt, das dauert etwa 2 Sekunden …" to
         Pair("Waking the control unit, this takes about 2 seconds …", "Блок управления пробуждается, это занимает около 2 секунд …"),
     "Steuergerät wird geweckt …" to
