@@ -37,6 +37,9 @@
 > **Getestet nur am Opel Omega A 2.0i** (C20NE, Bosch Motronic 1.5, Steuergerät 0 261 200 368).
 > Andere Modelle und Steuergeräte sind offen: Sie können funktionieren, sind aber nicht geprüft.
 > Bei ihnen können Messwerte und Lernwerte falsch sein. Rückmeldungen sind willkommen.
+>
+> **KKL-Kabel bestätigt:** Ein Nutzer hat mit der Android-App und einem einfachen KKL-Kabel an einem Vectra
+> verbunden und Messwerte gelesen. Ob dort jeder Wert stimmt, ist nicht nachgeprüft.
 
 ## Vorschau
 
@@ -109,7 +112,7 @@ Wer ein solches Fahrzeug ausliest, kann die gemeldete Kennung als Issue einreich
 | iPad-App mit USB-Treiber für den OP-COM-Adapter | `iPad/` | nur im Simulator geprüft |
 | iPhone-App „Omega Anzeige“ mit CarPlay-Liste | `iPad/Phone` | läuft auf dem iPhone, Bluetooth-Strecke und CarPlay nicht geprüft |
 | Windows-Programm (Rust) | `Windows/` | Tests und Simulation geprüft; unter Windows und am Auto noch nicht |
-| Android-App (Kotlin) für OP-COM-Adapter oder KKL-Kabel am USB-Anschluss, mit Android-Auto-Liste und Bluetooth-Empfang | `Android/` | Tests und Simulation im Emulator geprüft; mit Adapter, am Auto und an einem Radio noch nicht |
+| Android-App (Kotlin) für OP-COM-Adapter oder KKL-Kabel am USB-Anschluss, mit Android-Auto-Liste und Bluetooth-Empfang | `Android/` | mit KKL-Kabel von einem Nutzer am Auto bestätigt (Verbindung, Messwerte); mit OP-COM-Adapter und an einem Radio noch nicht |
 
 ## Voraussetzungen
 
