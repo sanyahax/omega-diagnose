@@ -165,6 +165,7 @@ public final class OpcomSession: DiagnosticSession {
                 return
             }
         }
+        traceRecent()
         throw OpcomError.noAdapter
     }
 

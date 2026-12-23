@@ -1,7 +1,7 @@
 //! Everything that talks to the car runs on one worker thread; the window only reads the shared state.
 
 use eframe::egui;
-use kw71::motronic15::{self, Fault, MemoryBlock, Reading};
+use kw71::motronic15::{self, Fault, MemoryBlock, MixtureTracker, Reading};
 use kw71::{l, lf, Config, DiagnosticSession, Error, OpcomSession, Session, SimulatedEcu};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -89,7 +89,7 @@ impl Model {
         }));
         let (commands, inbox) = mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
-        let worker = Worker { shared: shared.clone(), stop: stop.clone(), ctx, session: None };
+        let worker = Worker { shared: shared.clone(), stop: stop.clone(), ctx, session: None, mixture: MixtureTracker::new() };
         std::thread::Builder::new().name("kline".into()).spawn(move || worker.run(inbox)).expect("worker thread");
         Model { shared, commands, stop }
     }
@@ -145,6 +145,7 @@ struct Worker {
     stop: Arc<AtomicBool>,
     ctx: egui::Context,
     session: Option<Box<dyn DiagnosticSession>>,
+    mixture: MixtureTracker,
 }
 
 impl Worker {
@@ -218,6 +219,7 @@ impl Worker {
     }
 
     fn connect(&mut self, target: Target) {
+        self.mixture.reset();
         match self.open(&target) {
             Ok(session) => {
                 let ids = session.id_strings().to_vec();
@@ -275,7 +277,7 @@ impl Worker {
             return;
         }
         let Some(session) = self.session.as_mut() else { return };
-        match motronic15::poll(session.as_mut()) {
+        match motronic15::poll_with(session.as_mut(), Some(&mut self.mixture)) {
             Ok(values) => self.update(|shared| {
                 if shared.status == Status::Connected {
                     shared.readings = values;

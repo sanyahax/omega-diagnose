@@ -210,6 +210,116 @@ final class SessionTests: XCTestCase {
         XCTAssertThrowsError(try session.connect()) { XCTAssertEqual($0 as? OpcomError, .noAdapter) }
     }
 
+    func testHangingAdapterIsRestartedOnce() throws {
+        let adapter = SimulatedOpcom()
+        adapter.deaf = true
+        var lines: [String] = [], opened = 0, restarts = 0
+        let session = try OpcomSession.connect(
+            address: 0x10,
+            open: { opened += 1; return adapter },
+            restart: { restarts += 1; adapter.deaf = false; return true },
+            trace: { lines.append($0) },
+            configure: { $0.adapterBaud = 500_000; $0.wakeTimeout = 0.05; $0.answerTimeout = 0.2 })
+        XCTAssertEqual(session.keyWord, 71)
+        XCTAssertEqual([opened, restarts], [2, 1])
+        XCTAssertTrue(lines.contains { $0.contains("nach dem Neustart") })
+    }
+
+    func testAdapterIsNotRestartedForASilentControlUnitOrTwice() {
+        var restarts = 0
+        func connect(_ adapter: SimulatedOpcom, address: UInt8) throws -> OpcomSession {
+            try OpcomSession.connect(address: address, open: { adapter }, restart: { restarts += 1; return true },
+                                     configure: { $0.adapterBaud = 500_000; $0.wakeTimeout = 0.05 })
+        }
+        XCTAssertThrowsError(try connect(SimulatedOpcom(), address: 0x11)) { XCTAssertEqual($0 as? KW71Error, .noSync) }
+        XCTAssertEqual(restarts, 0)
+
+        let dead = SimulatedOpcom()
+        dead.deaf = true
+        XCTAssertThrowsError(try connect(dead, address: 0x10)) { XCTAssertEqual($0 as? OpcomError, .noAdapter) }
+        XCTAssertEqual(restarts, 1)
+    }
+
+    func testRecordingTableNamesStillCellsOnceAndListsMovingOnes() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func sample(_ seconds: Double, _ mark: String, _ bytes: [UInt8], rpm: String) -> LearnedSample {
+            LearnedSample(date: start.addingTimeInterval(seconds), mark: mark,
+                          blocks: [MemoryBlock(address: 0x0201, bytes: bytes)],
+                          readings: [Reading(id: "rpm", name: "Drehzahl", value: rpm, unit: "1/min", raw: "")])
+        }
+        let table = LearnedSample.table([sample(0, "", [123, 64, 7], rpm: "880"),
+                                         sample(1.25, "Licht; an", [123, 70, 7], rpm: "840")])
+        let lines = table.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines[1], "# = 0201=123 0203=7")
+        XCTAssertEqual(lines[2], "t [s];*;Drehzahl [1/min];0202")
+        XCTAssertEqual(lines[3], "0.0;;880;64")
+        XCTAssertEqual(lines[4], "1.2;Licht, an;840;70")
+        XCTAssertEqual(LearnedSample.table([]), "")
+    }
+
+    func testQuickRecordingRoundReadsThreeValuesAndThreeStretches() throws {
+        let session = try opcom()
+        let round = try Motronic15.pollRecording(session)
+        XCTAssertEqual(round.readings.map(\.id), ["rpm", "throttle", "lambda"])
+        XCTAssertEqual(round.blocks.map(\.address), [0x020E, 0x0249, 0x0256])
+        XCTAssertEqual(round.blocks.map(\.bytes.count), [13, 13, 13])
+        let wide = try Motronic15.pollRecording(session, extended: true)
+        XCTAssertEqual(wide.readings.map(\.id), ["rpm", "throttle", "lambda", "battery"])
+        XCTAssertEqual(wide.blocks.map(\.address), [0x0201, 0x020E, 0x0249, 0x0256])
+        XCTAssertEqual(Motronic15.cellName(0x020F)?.short, "Lambda-Int. H")
+        XCTAssertEqual(Motronic15.cellName(0x0210)?.short, "Lambda-Int. L")
+        XCTAssertNil(Motronic15.cellName(0x0256))
+        // The simulated memory holds its own address in every cell: 0261 → 61, bit 2 clear.
+        XCTAssertEqual(try Motronic15.overrunReading(session)?.value, "aus")
+        XCTAssertNil(Motronic15.cellName(0x0201))
+    }
+
+    func testRecordingTableCopesWithAFullFirstSampleAndQuickLaterOnes() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func reading(_ name: String, _ value: String) -> Reading { Reading(id: name, name: name, value: value, unit: "", raw: "") }
+        let full = LearnedSample(date: start, blocks: [MemoryBlock(address: 0x0201, bytes: [1, 2]), MemoryBlock(address: 0x020E, bytes: [5, 6])],
+                                 readings: [reading("Drehzahl", "880"), reading("Batterie", "13.6")])
+        let quick = LearnedSample(date: start.addingTimeInterval(3), blocks: [MemoryBlock(address: 0x020E, bytes: [5, 9])],
+                                  readings: [reading("Drehzahl", "900")])
+        let wide = LearnedSample(date: start.addingTimeInterval(6), blocks: [MemoryBlock(address: 0x0201, bytes: [1, 3])],
+                                 readings: [reading("Drehzahl", "910"), reading("Batterie", "13.4")])
+        let lines = LearnedSample.table([full, quick, wide]).split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines[1], "# = 0201=1 020E=5")
+        XCTAssertEqual(lines[2], "t [s];*;Drehzahl;Batterie;0202;020F")
+        XCTAssertEqual(lines[3], "0.0;;880;13.6;2;6")
+        XCTAssertEqual(lines[4], "3.0;;900;;;9")
+        XCTAssertEqual(lines[5], "6.0;;910;13.4;3;")
+    }
+
+    func testMixtureFollowsTheLambdaSensor() throws {
+        let tracker = MixtureTracker()
+        let off = tracker.reading(raw: 92, running: false, warmIdle: false)
+        XCTAssertEqual([off.value, off.raw], ["–", "Motor aus"])
+
+        // A cold sensor rests between the two sides: that is no mixture.
+        var resting = off
+        for raw in [92, 90, 104, 110, 88] { resting = tracker.reading(raw: raw, running: true, warmIdle: true) }
+        XCTAssertEqual(resting.value, "–")
+        XCTAssertEqual(resting.inTarget, false)
+
+        tracker.reset()
+        var swinging = off
+        for raw in [20, 160, 12, 170, 30, 150, 160, 25] { swinging = tracker.reading(raw: raw, running: true, warmIdle: true) }
+        XCTAssertEqual([swinging.value, swinging.raw], ["mager", "fett in 4 von 8 Messungen"])
+        XCTAssertEqual(swinging.inTarget, true)
+
+        tracker.reset()
+        var rich = off
+        for _ in 0..<20 { rich = tracker.reading(raw: 160, running: true, warmIdle: true) }
+        XCTAssertEqual([rich.value, rich.raw], ["fett", "fett in 15 von 15 Messungen"])
+        XCTAssertEqual(rich.inTarget, false)
+        XCTAssertNil(tracker.reading(raw: 160, running: true, warmIdle: false).inTarget)
+
+        let readings = try Motronic15.poll(try opcom(), mixture: MixtureTracker())
+        XCTAssertEqual(readings.count, 11)
+        XCTAssertEqual(readings.firstIndex { $0.id == "mixture" }, readings.firstIndex { $0.id == "lambda" }.map { $0 + 1 })
+    }
+
     func testRealFaultRecordAndEmptyMemory() {
         // Recorded from the Omega: code 31 as one record, and a single 00 for an empty memory.
         let faults = Motronic15.decodeFaults([0x1F, 0x60, 0xC2, 0xEE, 0x14])

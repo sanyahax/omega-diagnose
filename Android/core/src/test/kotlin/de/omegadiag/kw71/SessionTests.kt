@@ -182,6 +182,35 @@ class SessionTests {
         assertEquals(listOf("8630021620", "SIMULIERT", "C20NE"), session.idStrings)
     }
 
+    @Test fun mixtureFollowsTheLambdaSensor() {
+        val tracker = MixtureTracker()
+        val off = tracker.reading(92, running = false, warmIdle = false)
+        assertEquals(listOf("–", "Motor aus"), listOf(off.value, off.raw))
+
+        // A cold sensor rests between the two sides: that is no mixture.
+        var resting = off
+        for (raw in listOf(92, 90, 104, 110, 88)) resting = tracker.reading(raw, running = true, warmIdle = true)
+        assertEquals("–", resting.value)
+        assertEquals(false, resting.inTarget)
+
+        tracker.reset()
+        var swinging = off
+        for (raw in listOf(20, 160, 12, 170, 30, 150, 160, 25)) swinging = tracker.reading(raw, running = true, warmIdle = true)
+        assertEquals(listOf("mager", "fett in 4 von 8 Messungen"), listOf(swinging.value, swinging.raw))
+        assertEquals(true, swinging.inTarget)
+
+        tracker.reset()
+        var rich = off
+        repeat(20) { rich = tracker.reading(160, running = true, warmIdle = true) }
+        assertEquals(listOf("fett", "fett in 15 von 15 Messungen"), listOf(rich.value, rich.raw))
+        assertEquals(false, rich.inTarget)
+        assertEquals(null, tracker.reading(160, running = true, warmIdle = false).inTarget)
+
+        val readings = Motronic15.poll(opcom(SimulatedOpcom()), MixtureTracker())
+        assertEquals(11, readings.size)
+        assertEquals(readings.indexOfFirst { it.id == "lambda" } + 1, readings.indexOfFirst { it.id == "mixture" })
+    }
+
     @Test fun opcomRequests() {
         val session = opcom(SimulatedOpcom())
         assertEquals(listOf(0x24, 0x25, 0x26, 0x27), session.readRAM(0x0124, 4))
@@ -345,7 +374,7 @@ class LocalizationTests {
             }
             return found
         }
-        assertEquals(190, translationTable.size)
+        assertEquals(197, translationTable.size)
         for ((german, other) in L10n.table) {
             assertEquals("English: $german", placeholders(german), placeholders(other.first))
             assertEquals("Russian: $german", placeholders(german), placeholders(other.second))

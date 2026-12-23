@@ -190,4 +190,11 @@ pub(crate) static TABLE: &[(&str, &str, &str)] = &[
     ("Schreiben zum Gerät", "Writing to the device", "Запись в устройство"),
     ("Lesen vom Gerät", "Reading from the device", "Чтение с устройства"),
     ("Lesen", "Read", "Считать"),
+    ("Gemisch", "Mixture", "Смесь"),
+    ("fett", "rich", "богатая"),
+    ("mager", "lean", "бедная"),
+    ("Motor aus", "Engine off", "Двигатель выключен"),
+    ("Sonde nicht aktiv: Spannung bleibt am Ruhewert", "Sensor not active: voltage stays at its rest value", "Датчик не активен: напряжение остаётся на уровне покоя"),
+    ("fett in %@ von %@ Messungen", "rich in %@ of %@ readings", "богатая в %@ из %@ измерений"),
+    ("Soll wechselnd (warm, Leerlauf)", "Nominal: alternating (warm, idle)", "Норма: чередуется (прогрет, холостой ход)"),
 ];

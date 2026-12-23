@@ -220,6 +220,7 @@ struct LearnedView: View {
                 }
             }
             SnapshotBar()
+            RecordingBar()
             if let blocks = model.learned {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -229,6 +230,7 @@ struct LearnedView: View {
                                 HStack(spacing: 6) {
                                     ForEach(Array(block.bytes.enumerated()), id: \.offset) { offset, byte in
                                         let before = model.learnedChanges[block.address + offset]
+                                        let name = Motronic15.cellName(block.address + offset)
                                         VStack(spacing: 2) {
                                             Text("\(byte)")
                                                 .font(.omega(15, weight: .semibold))
@@ -237,11 +239,17 @@ struct LearnedView: View {
                                             Text(String(format: "%04X", block.address + offset))
                                                 .font(.caption2.monospaced())
                                                 .foregroundStyle(.secondary)
+                                            Text(name?.short ?? " ")
+                                                .font(.caption2)
+                                                .foregroundStyle(.cyan)
+                                                .lineLimit(1)
+                                                .fixedSize()
                                             Text(before.map { L("vorher %@", "\($0)") } ?? " ")
                                                 .font(.caption2)
                                                 .foregroundStyle(.orange)
                                         }
-                                        .frame(minWidth: 52)
+                                        .frame(minWidth: 58)
+                                        .help(name?.detail ?? "")
                                     }
                                 }
                             }
@@ -250,7 +258,8 @@ struct LearnedView: View {
                         }
                         Text("""
                         Hier liegen die Lernwerte des Steuergeräts, als Zahlen von 0 bis 255 („Schritte“). \
-                        Welche Zelle welcher Wert ist, ist noch nicht zugeordnet. Lesen ändert nichts am Steuergerät.
+                        Die blauen Namen sind aus Messungen an einem Omega A abgeleitet und vermutlich richtig, aber nicht \
+                        gesichert; der Mauszeiger über einer Zelle zeigt, wie sie sich verhalten hat. Lesen ändert nichts am Steuergerät.
 
                         Sollwerte laut Prüfanleitung (Motor warm, Leerlauf): Leerlaufregler Abweichung 82–153, \
                         Integrator 96–160, Kennfeldkorrektur 75–175 · Lambda-Integrator 108–148, \
@@ -304,6 +313,64 @@ struct SnapshotBar: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// Writing the learned values down round after round, to see what they follow.
+struct RecordingBar: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var mark = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                if model.recording {
+                    Button(L("Aufzeichnung stoppen")) { model.stopRecording() }
+                    TextField(L("Marke, z. B. „Licht an“"), text: $mark)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 220)
+                        .onSubmit(setMark)
+                    Button(L("Marke setzen"), action: setMark)
+                        .disabled(mark.trimmingCharacters(in: .whitespaces).isEmpty)
+                } else {
+                    Button(L("Aufzeichnung starten")) { model.startRecording() }
+                        .disabled(model.status != .connected)
+                }
+                Spacer()
+                if !model.samples.isEmpty {
+                    Text(L("Messungen: %@", "\(model.samples.count)")).foregroundStyle(.secondary).monospacedDigit()
+                    Button(L("Aufzeichnung kopieren")) {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(LearnedSample.table(model.samples), forType: .string)
+                    }
+                    Button(L("Sichern …"), action: save)
+                    if !model.recording {
+                        Button(L("Verwerfen"), role: .destructive) { model.discardRecording() }
+                    }
+                }
+            }
+            if model.recording, let first = model.samples.first {
+                Text(L("Aufzeichnung läuft seit %@.", first.date.formatted(date: .omitted, time: .standard)))
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else if model.samples.isEmpty {
+                Text(L("Die Aufzeichnung liest die Lernwerte bei jedem Durchgang mit und schreibt sie zusammen mit den Messwerten auf. Am Steuergerät ändert das nichts."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func setMark() {
+        model.mark(mark)
+        mark = ""
+    }
+
+    private func save() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "lernwerte.csv"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? LearnedSample.table(model.samples).write(to: url, atomically: true, encoding: .utf8)
     }
 }
 
@@ -373,6 +440,7 @@ struct LogView: View {
             HStack {
                 Toggle(L("Mitschreiben"), isOn: $model.logging)
                 Spacer()
+                Button(L("Protokolldateien zeigen")) { NSWorkspace.shared.open(LogFile.folder) }
                 Button(L("Kopieren")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.log.joined(separator: "\n"), forType: .string)

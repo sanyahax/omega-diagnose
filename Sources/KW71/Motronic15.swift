@@ -68,8 +68,9 @@ public enum Motronic15 {
         bytes.map { String(format: "%02X", $0) }.joined(separator: " ")
     }
 
-    /// Reads every known value once.
-    public static func poll(_ session: DiagnosticSession) throws -> [Reading] {
+    /// Reads every known value once. With a `mixture` tracker the list also says rich or lean,
+    /// right after the lambda sensor it is derived from.
+    public static func poll(_ session: DiagnosticSession, mixture: MixtureTracker? = nil) throws -> [Reading] {
         var readings: [Reading] = []
         var numbers: [String: Double] = [:]
 
@@ -116,7 +117,13 @@ public enum Motronic15 {
             readings.append(Reading(id: "injection", name: L("Einspritzzeit"), value: String(format: "%.2f", injectionMilliseconds(injection[0], injection[1])),
                                     unit: L("ms"), raw: "RAM 005B: " + hex(injection)))
         }
-        return readings.map { judged($0, numbers) }
+        var result = readings.map { judged($0, numbers) }
+        if let mixture, let sensor = numbers["lambda"], let at = result.firstIndex(where: { $0.id == "lambda" }) {
+            let running = (numbers["rpm"] ?? 0) > 0
+            let warmIdle = running && (numbers["coolant"] ?? 0) >= 80 && (numbers["throttle"] ?? 0) <= 1.22
+            result.insert(mixture.reading(raw: Int((sensor * 51).rounded()), running: running, warmIdle: warmIdle), at: at + 1)
+        }
+        return result
     }
 
     /// Adds the nominal values of the Opel test instructions for the C20NE (Tech 1 data list).
@@ -164,6 +171,68 @@ public enum Motronic15 {
     /// Only reads; nothing in the control unit changes.
     public static func readAdaptation(_ session: DiagnosticSession) throws -> [MemoryBlock] {
         try adaptationRanges.map { MemoryBlock(address: $0.address, bytes: try session.readRAM(address: UInt16($0.address), count: UInt8($0.count))) }
+    }
+
+    /// What a cell of the learned values probably is: a short name for under the number and a sentence on
+    /// how it behaved. Worked out from recordings on a 1993 Omega A (idle, electrical load, 2600 rpm,
+    /// a seven-minute drive); none of it is confirmed by documentation.
+    public static func cellName(_ address: Int) -> (short: String, detail: String)? {
+        switch address {
+        case 0x0204, 0x0207, 0x0253: return (L("16-Bit H"), L("Obere Hälfte einer 16-Bit-Zahl, die sich nur beim Fahren und in Sprüngen ändert. Bedeutung offen."))
+        case 0x0205, 0x0206, 0x0254: return (L("16-Bit L"), L("Untere Hälfte einer 16-Bit-Zahl, die sich nur beim Fahren und in Sprüngen ändert. Bedeutung offen."))
+        case 0x020F: return (L("Lambda-Int. H"), L("Vermutlich der Lambda-Integrator, obere Hälfte: pendelt um 128, steigt bei magerer und fällt bei fetter Sonde. Im Schub und bei Vollgas steht er auf 128."))
+        case 0x0210: return (L("Lambda-Int. L"), L("Vermutlich der Lambda-Integrator, untere Hälfte: im Schub und bei Vollgas 0."))
+        case 0x0211, 0x0212, 0x0213: return (L("Betriebspkt."), L("Folgt Last und Drehzahl, kein Lernwert."))
+        case 0x0250, 0x0255: return (L("Leerlauf"), L("Vermutlich Leerlaufregelung: steigt mit elektrischen Verbrauchern, steht bei Gas still."))
+        case 0x0251: return (L("LL-Int. H"), L("Vermutlich langsamer Leerlauf-Integrator, obere Hälfte einer 16-Bit-Zahl mit der Zelle daneben."))
+        case 0x0252: return (L("LL-Int. L"), L("Vermutlich langsamer Leerlauf-Integrator, untere Hälfte einer 16-Bit-Zahl mit der Zelle davor."))
+        case 0x0261: return (L("Zustand"), L("Zustandsbits; Bit 2 ist vermutlich die Schubabschaltung."))
+        case 0x0262: return (L("Gemisch"), L("Vermutlich Gemischkorrektur für den Lastpunkt: wandert langsam, 128 ist die Mitte."))
+        default: return nil
+        }
+    }
+
+    /// Whether the control unit has cut the fuel on the overrun. Bit 2 of the state byte at 0261 was set
+    /// in every sample of a drive in which the throttle was closed above about 1500 rpm and the lambda
+    /// sensor read no fuel at all, and in no other; that is the whole evidence. Only reads.
+    public static func overrunReading(_ session: DiagnosticSession) throws -> Reading? {
+        guard let state = try session.readRAM(address: 0x0261, count: 1).first else { return nil }
+        return Reading(id: "overrun", name: L("Schubabschaltung"), value: state & 0x04 != 0 ? L("aktiv") : L("aus"), unit: "",
+                       raw: "RAM 0261: " + hex([state]) + " · " + L("vermutlich"))
+    }
+
+    /// One quick round for a recording: engine speed, throttle and lambda sensor, and the three
+    /// stretches of learned values in which cells were seen moving on the car. Six requests
+    /// instead of fourteen; the sensor is read right next to the cells that may follow it.
+    /// Only reads; nothing in the control unit changes.
+    /// `extended` adds the battery voltage and the first stretch, which changes rarely.
+    public static func pollRecording(_ session: DiagnosticSession, extended: Bool = false) throws -> (readings: [Reading], blocks: [MemoryBlock]) {
+        var readings: [Reading] = []
+        let speed = try session.readRAM(address: 0x003B, count: 6)
+        if speed.count >= 2 {
+            readings.append(Reading(id: "rpm", name: L("Drehzahl"), value: String(format: "%.0f", rpm(coarse: speed[0], fine: speed[1])),
+                                    unit: L("1/min"), raw: hex(speed)))
+        }
+        func adc(_ id: String, _ name: String, _ channel: UInt8) throws {
+            let data = try session.readADC(channel: channel)
+            guard let raw = data.last else { return }
+            readings.append(Reading(id: id, name: name, value: String(format: "%.2f", volts(raw)), unit: L("V"),
+                                    raw: "ADC \(channel): " + hex(data)))
+        }
+        func block(_ index: Int) throws -> MemoryBlock {
+            let range = adaptationRanges[index]
+            return MemoryBlock(address: range.address, bytes: try session.readRAM(address: UInt16(range.address), count: UInt8(range.count)))
+        }
+        try adc("throttle", L("Drosselklappe"), 4)
+        let idle = try block(2), mixture = try block(3)
+        try adc("lambda", L("Lambdasonde / CO-Poti"), 5)
+        let regulator = try block(1)
+        guard extended else { return (readings, [regulator, idle, mixture]) }
+        if let raw = try session.readADC(channel: 1).last {
+            readings.append(Reading(id: "battery", name: L("Batteriespannung"), value: String(format: "%.1f", batteryVolts(raw)),
+                                    unit: L("V"), raw: ""))
+        }
+        return (readings, [try block(0), regulator, idle, mixture])
     }
 
     public static func ignitionAdvance(_ raw: UInt8) -> Double { (144 - Double(raw)) * 0.75 }

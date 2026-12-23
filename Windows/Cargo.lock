@@ -1065,7 +1065,7 @@ dependencies = [
 
 [[package]]
 name = "kw71"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "rand",
  "serialport",
@@ -1611,7 +1611,7 @@ dependencies = [
 
 [[package]]
 name = "omega-diagnose"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "eframe",
  "image",

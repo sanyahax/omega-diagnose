@@ -29,6 +29,7 @@ final class PadModel: ObservableObject {
     }
 
     @Published var port = Port.simulation
+    private let mixture = MixtureTracker()
 
     var isSimulation: Bool { port == .simulation }
 
@@ -68,6 +69,7 @@ final class PadModel: ObservableObject {
 
         queue.async { [self] in
             do {
+                mixture.reset()
                 let session = try Self.makeSession(port)
                 session.trace = { [weak self] line in self?.appendLog(line) }
                 try session.connect()
@@ -171,7 +173,7 @@ final class PadModel: ObservableObject {
     private func pollLoop() {
         guard !stop.value, let session else { return }
         do {
-            let values = try Motronic15.poll(session)
+            let values = try Motronic15.poll(session, mixture: mixture)
             DispatchQueue.main.async { if self.status == .connected { self.readings = values } }
         } catch KW71Error.rejected {
             // A control unit that refuses one value still keeps the session; try again next round.

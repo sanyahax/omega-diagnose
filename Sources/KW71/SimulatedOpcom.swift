@@ -34,8 +34,11 @@ public final class SimulatedOpcom: ByteLink {
         return rx.isEmpty ? nil : rx.removeFirst()
     }
 
+    /// An adapter that hangs: it takes bytes and answers nothing until it is restarted.
+    public var deaf = false
+
     public func write(_ bytes: [UInt8]) {
-        guard baud == adapterBaud else { return }
+        guard baud == adapterBaud, !deaf else { return }
         incoming += bytes
         while incoming.count >= 3 {
             let length = Int(incoming[0]) | Int(incoming[1]) << 8

@@ -5,7 +5,7 @@
 use crate::l10n::{decimals, l, lf};
 use crate::session::{DiagnosticSession, Error};
 use crate::hex;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::ops::RangeInclusive;
 
 #[path = "fault_table.rs"]
@@ -84,8 +84,69 @@ fn reading(id: &'static str, name: String, value: String, unit: String, raw: Str
     Reading { id, name, value, unit, raw, target: None, in_target: None }
 }
 
+/// Tells rich from lean by the lambda sensor's voltage over the last readings.
+///
+/// A narrow-band sensor only says on which side of the ideal mixture the engine is running, and with
+/// the control loop closed it swings from one side to the other all the time. So the single reading
+/// says little; the share of rich readings among the last ones says more. Thresholds are in steps of
+/// the control unit's converter (0–255 for 0–5 V), measured on a 1993 Omega A: a working sensor swung
+/// between about 5 and 175, a cold one rested near 92.
+#[derive(Debug, Default)]
+pub struct MixtureTracker {
+    samples: VecDeque<u8>,
+}
+
+impl MixtureTracker {
+    pub const WINDOW: usize = 15;
+    /// About 450 mV at the sensor: at or above is rich, below is lean.
+    pub const RICH_FROM: u8 = 112;
+    /// A sensor that is cold or missing stays between this and `RICH_FROM`.
+    pub const REST_FROM: u8 = 77;
+
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn reset(&mut self) {
+        self.samples.clear();
+    }
+
+    /// Takes one reading of the sensor and says what the last ones add up to.
+    pub fn reading(&mut self, raw: u8, running: bool, warm_idle: bool) -> Reading {
+        let mut result = reading("mixture", l("Gemisch"), "–".into(), String::new(), l("Motor aus"));
+        result.target = Some(l("Soll wechselnd (warm, Leerlauf)"));
+        if !running {
+            self.samples.clear();
+            return result;
+        }
+        self.samples.push_back(raw);
+        while self.samples.len() > Self::WINDOW {
+            self.samples.pop_front();
+        }
+        let count = self.samples.len();
+        let rich = self.samples.iter().filter(|&&s| s >= Self::RICH_FROM).count();
+        if count >= 5 && self.samples.iter().all(|&s| s >= Self::REST_FROM && s < Self::RICH_FROM) {
+            result.raw = l("Sonde nicht aktiv: Spannung bleibt am Ruhewert");
+            result.in_target = warm_idle.then_some(false);
+            return result;
+        }
+        // With the loop closed about half the readings are rich; one side all the time is not regulation.
+        let regulating = rich * 5 >= count && rich * 5 <= count * 4;
+        result.value = if raw >= Self::RICH_FROM { l("fett") } else { l("mager") };
+        result.raw = lf("fett in %@ von %@ Messungen", &[&rich.to_string(), &count.to_string()]);
+        result.in_target = (warm_idle && count >= 8).then_some(regulating);
+        result
+    }
+}
+
 /// Reads every known value once.
 pub fn poll(session: &mut dyn DiagnosticSession) -> Result<Vec<Reading>, Error> {
+    poll_with(session, None)
+}
+
+/// Reads every known value once. With a `mixture` tracker the list also says rich or lean,
+/// right after the lambda sensor it is derived from.
+pub fn poll_with(session: &mut dyn DiagnosticSession, mixture: Option<&mut MixtureTracker>) -> Result<Vec<Reading>, Error> {
     let mut readings = Vec::new();
     let mut numbers: HashMap<&'static str, f64> = HashMap::new();
 
@@ -157,7 +218,15 @@ pub fn poll(session: &mut dyn DiagnosticSession) -> Result<Vec<Reading>, Error> 
             format!("RAM 005B: {}", hex(&injection)),
         ));
     }
-    Ok(readings.into_iter().map(|r| judged(r, &numbers)).collect())
+    let mut result: Vec<Reading> = readings.into_iter().map(|r| judged(r, &numbers)).collect();
+    let at = result.iter().position(|r| r.id == "lambda");
+    if let (Some(mixture), Some(&sensor), Some(at)) = (mixture, numbers.get("lambda"), at) {
+        let get = |id: &str| numbers.get(id).copied().unwrap_or(0.0);
+        let running = get("rpm") > 0.0;
+        let warm_idle = running && get("coolant") >= 80.0 && get("throttle") <= 1.22;
+        result.insert(at + 1, mixture.reading((sensor * 51.0).round() as u8, running, warm_idle));
+    }
+    Ok(result)
 }
 
 /// Adds the nominal values of the Opel test instructions for the C20NE (Tech 1 data list).

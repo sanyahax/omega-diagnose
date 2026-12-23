@@ -425,6 +425,93 @@ public enum L10n {
         "Merken speichert die Zellen mit Uhrzeit und Messwerten in der App. Am Steuergerät ändert das nichts.":
             ("Remembering stores the cells with the time and the readings in the app. It changes nothing in the control unit.",
              "Сохранение записывает ячейки со временем и показаниями в приложении. В блоке управления ничего не меняется."),
+        "Der Adapter antwortet nicht richtig, starte ihn per USB neu …":
+            ("The adapter does not answer properly, restarting it over USB …", "Адаптер отвечает неправильно, перезапускаю его по USB …"),
+        "Neustart per USB nicht möglich.":
+            ("Restart over USB not possible.", "Перезапуск по USB невозможен."),
+        "Der Adapter antwortet nach dem Neustart.":
+            ("The adapter answers after the restart.", "После перезапуска адаптер отвечает."),
+        "Öffne den Anschluss neu …":
+            ("Opening the port again …", "Открываю порт заново …"),
+        "Anschluss neu geöffnet, Verbindung steht wieder.":
+            ("Port opened again, the connection is back.", "Порт открыт заново, соединение восстановлено."),
+        "Protokolldateien zeigen":
+            ("Show log files", "Показать файлы журнала"),
+        "Der Adapter hängt am USB und nimmt keine Einstellungen an. Kabel am Mac abziehen und neu einstecken.":
+            ("The adapter is stuck on USB and accepts no settings. Unplug the cable from the Mac and plug it in again.",
+             "Адаптер завис на USB и не принимает настройки. Отключите кабель от Mac и подключите снова."),
+        "Lambda-Int. H": ("Lambda int. H", "Лямбда-инт. H"),
+        "Lambda-Int. L": ("Lambda int. L", "Лямбда-инт. L"),
+        "16-Bit H": ("16-bit H", "16 бит H"),
+        "16-Bit L": ("16-bit L", "16 бит L"),
+        "Schubabschaltung": ("Overrun fuel cut", "Отсечка топлива"),
+        "aktiv": ("active", "активна"),
+        "aus": ("off", "выкл."),
+        "vermutlich": ("probably", "предположительно"),
+        "Obere Hälfte einer 16-Bit-Zahl, die sich nur beim Fahren und in Sprüngen ändert. Bedeutung offen.":
+            ("Upper half of a 16-bit number that changes only while driving and in jumps. Meaning open.",
+             "Старшая половина 16-битного числа, которое меняется только в движении и скачками. Значение неизвестно."),
+        "Untere Hälfte einer 16-Bit-Zahl, die sich nur beim Fahren und in Sprüngen ändert. Bedeutung offen.":
+            ("Lower half of a 16-bit number that changes only while driving and in jumps. Meaning open.",
+             "Младшая половина 16-битного числа, которое меняется только в движении и скачками. Значение неизвестно."),
+        "Betriebspkt.": ("Oper. point", "Раб. точка"),
+        "Leerlauf": ("Idle", "Хол. ход"),
+        "LL-Int. H": ("Idle int. H", "ХХ-инт. H"),
+        "LL-Int. L": ("Idle int. L", "ХХ-инт. L"),
+        "Zustand": ("State", "Состояние"),
+        "Gemisch": ("Mixture", "Смесь"),
+        "Vermutlich der Lambda-Integrator, obere Hälfte: pendelt um 128, steigt bei magerer und fällt bei fetter Sonde. Im Schub und bei Vollgas steht er auf 128.":
+            ("Probably the lambda integrator, upper half: swings around 128, rises with a lean and falls with a rich sensor. On the overrun and at full throttle it rests at 128.",
+             "Вероятно, лямбда-интегратор, старшая половина: колеблется около 128, растёт при бедной и падает при богатой смеси. На принудительном холостом ходу и при полном газе стоит на 128."),
+        "Vermutlich der Lambda-Integrator, untere Hälfte: im Schub und bei Vollgas 0.":
+            ("Probably the lambda integrator, lower half: 0 on the overrun and at full throttle.",
+             "Вероятно, лямбда-интегратор, младшая половина: 0 на принудительном холостом ходу и при полном газе."),
+        "Folgt Last und Drehzahl, kein Lernwert.":
+            ("Follows load and engine speed, not a learned value.", "Следует за нагрузкой и оборотами, не адаптация."),
+        "Vermutlich Leerlaufregelung: steigt mit elektrischen Verbrauchern, steht bei Gas still.":
+            ("Probably idle control: rises with electrical loads, stands still with the throttle open.",
+             "Вероятно, регулирование холостого хода: растёт с электрической нагрузкой, замирает при нажатом газе."),
+        "Vermutlich langsamer Leerlauf-Integrator, obere Hälfte einer 16-Bit-Zahl mit der Zelle daneben.":
+            ("Probably the slow idle integrator, upper half of a 16-bit number with the next cell.",
+             "Вероятно, медленный интегратор холостого хода, старшая половина 16-битного числа со следующей ячейкой."),
+        "Vermutlich langsamer Leerlauf-Integrator, untere Hälfte einer 16-Bit-Zahl mit der Zelle davor.":
+            ("Probably the slow idle integrator, lower half of a 16-bit number with the cell before.",
+             "Вероятно, медленный интегратор холостого хода, младшая половина 16-битного числа с предыдущей ячейкой."),
+        "Zustandsbits; Bit 2 ist vermutlich die Schubabschaltung.":
+            ("State bits; bit 2 is probably the overrun fuel cut.", "Биты состояния; бит 2, вероятно, отсечка топлива."),
+        "Vermutlich Gemischkorrektur für den Lastpunkt: wandert langsam, 128 ist die Mitte.":
+            ("Probably the mixture correction for the load point: drifts slowly, 128 is the centre.",
+             "Вероятно, коррекция смеси для точки нагрузки: медленно смещается, 128 — середина."),
+        "fett": ("rich", "богатая"),
+        "mager": ("lean", "бедная"),
+        "Motor aus": ("Engine off", "Двигатель выключен"),
+        "Sonde nicht aktiv: Spannung bleibt am Ruhewert":
+            ("Sensor not active: voltage stays at its rest value", "Датчик не активен: напряжение остаётся на уровне покоя"),
+        "fett in %@ von %@ Messungen":
+            ("rich in %@ of %@ readings", "богатая в %@ из %@ измерений"),
+        "Soll wechselnd (warm, Leerlauf)":
+            ("Nominal: alternating (warm, idle)", "Норма: чередуется (прогрет, холостой ход)"),
+        "Aufzeichnung starten":
+            ("Start recording", "Начать запись"),
+        "Aufzeichnung stoppen":
+            ("Stop recording", "Остановить запись"),
+        "Marke, z. B. „Licht an“":
+            ("Mark, e.g. “lights on”", "Метка, напр. «свет включён»"),
+        "Marke setzen":
+            ("Set mark", "Поставить метку"),
+        "Messungen: %@":
+            ("Samples: %@", "Измерений: %@"),
+        "Aufzeichnung kopieren":
+            ("Copy recording", "Копировать запись"),
+        "Sichern …":
+            ("Save …", "Сохранить …"),
+        "Verwerfen":
+            ("Discard", "Отбросить"),
+        "Die Aufzeichnung liest die Lernwerte bei jedem Durchgang mit und schreibt sie zusammen mit den Messwerten auf. Am Steuergerät ändert das nichts.":
+            ("The recording reads the learned values on every round and writes them down together with the readings. It changes nothing in the control unit.",
+             "Запись считывает адаптации на каждом проходе и сохраняет их вместе с показаниями. В блоке управления ничего не меняется."),
+        "Aufzeichnung läuft seit %@.":
+            ("Recording since %@.", "Запись идёт с %@."),
     ]
 }
 

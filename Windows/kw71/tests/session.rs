@@ -57,6 +57,44 @@ fn motronic15_conversions() {
 }
 
 #[test]
+fn mixture_follows_the_lambda_sensor() {
+    let mut tracker = m::MixtureTracker::new();
+    let off = tracker.reading(92, false, false);
+    assert_eq!((off.value.as_str(), off.raw.as_str()), ("–", "Motor aus"));
+
+    // A cold sensor rests between the two sides: that is no mixture.
+    let mut resting = off.clone();
+    for raw in [92, 90, 104, 110, 88] {
+        resting = tracker.reading(raw, true, true);
+    }
+    assert_eq!(resting.value, "–");
+    assert_eq!(resting.in_target, Some(false));
+
+    tracker.reset();
+    let mut swinging = off.clone();
+    for raw in [20, 160, 12, 170, 30, 150, 160, 25] {
+        swinging = tracker.reading(raw, true, true);
+    }
+    assert_eq!((swinging.value.as_str(), swinging.raw.as_str()), ("mager", "fett in 4 von 8 Messungen"));
+    assert_eq!(swinging.in_target, Some(true));
+
+    tracker.reset();
+    let mut rich = off;
+    for _ in 0..20 {
+        rich = tracker.reading(160, true, true);
+    }
+    assert_eq!((rich.value.as_str(), rich.raw.as_str()), ("fett", "fett in 15 von 15 Messungen"));
+    assert_eq!(rich.in_target, Some(false));
+    assert_eq!(tracker.reading(160, true, false).in_target, None);
+
+    let mut session = connected_with(SimulatedEcu::new(), Config::default()).unwrap();
+    let readings = m::poll_with(&mut session, Some(&mut m::MixtureTracker::new())).unwrap();
+    assert_eq!(readings.len(), 11);
+    assert_eq!(readings[7].id, "mixture");
+    assert_eq!(readings[6].id, "lambda");
+}
+
+#[test]
 fn poll_returns_all_values_and_judges_them() {
     let mut ecu = SimulatedEcu::new();
     ecu.set_animated(true);

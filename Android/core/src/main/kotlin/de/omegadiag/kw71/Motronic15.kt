@@ -17,6 +17,51 @@ data class Reading(
     val inTarget: Boolean? = null,
 )
 
+/**
+ * Tells rich from lean by the lambda sensor's voltage over the last readings.
+ *
+ * A narrow-band sensor only says on which side of the ideal mixture the engine is running, and with
+ * the control loop closed it swings from one side to the other all the time. So the single reading
+ * says little; the share of rich readings among the last ones says more. Thresholds are in steps of
+ * the control unit's converter (0–255 for 0–5 V), measured on a 1993 Omega A: a working sensor swung
+ * between about 5 and 175, a cold one rested near 92.
+ */
+class MixtureTracker {
+    private val samples = ArrayDeque<Int>()
+
+    fun reset() = samples.clear()
+
+    /** Takes one reading of the sensor and says what the last ones add up to. */
+    fun reading(raw: Int, running: Boolean, warmIdle: Boolean): Reading {
+        val target = L("Soll wechselnd (warm, Leerlauf)")
+        if (!running) {
+            samples.clear()
+            return Reading("mixture", L("Gemisch"), "–", "", L("Motor aus"), target)
+        }
+        samples.addLast(raw)
+        while (samples.size > window) samples.removeFirst()
+        val count = samples.size
+        val rich = samples.count { it >= richFrom }
+        if (count >= 5 && samples.all { it >= restFrom && it < richFrom }) {
+            return Reading("mixture", L("Gemisch"), "–", "", L("Sonde nicht aktiv: Spannung bleibt am Ruhewert"),
+                           target, if (warmIdle) false else null)
+        }
+        // With the loop closed about half the readings are rich; one side all the time is not regulation.
+        val regulating = rich * 5 >= count && rich * 5 <= count * 4
+        return Reading("mixture", L("Gemisch"), if (raw >= richFrom) L("fett") else L("mager"), "",
+                       L("fett in %@ von %@ Messungen", "$rich", "$count"),
+                       target, if (warmIdle && count >= 8) regulating else null)
+    }
+
+    companion object {
+        const val window = 15
+        /** About 450 mV at the sensor: at or above is rich, below is lean. */
+        const val richFrom = 112
+        /** A sensor that is cold or missing stays between this and [richFrom]. */
+        const val restFrom = 77
+    }
+}
+
 /** A stretch of control-unit memory, read as it is. */
 data class MemoryBlock(val address: Int, val bytes: List<Int>)
 
@@ -61,8 +106,11 @@ object Motronic15 {
      */
     fun rpm(coarse: Int, fine: Int): Double = if (fine < 255) fine.toDouble() * 10 else coarse.toDouble() * 40
 
-    /** Reads every known value once. */
-    fun poll(session: DiagnosticSession): List<Reading> {
+    /**
+     * Reads every known value once. With a [mixture] tracker the list also says rich or lean,
+     * right after the lambda sensor it is derived from.
+     */
+    fun poll(session: DiagnosticSession, mixture: MixtureTracker? = null): List<Reading> {
         val readings = mutableListOf<Reading>()
         val numbers = mutableMapOf<String, Double>()
 
@@ -108,7 +156,15 @@ object Motronic15 {
                                  L10n.fixed(injectionMilliseconds(injection[0], injection[1]), 2),
                                  L("ms"), "RAM 005B: " + hex(injection)))
         }
-        return readings.map { judged(it, numbers) }
+        val result = readings.map { judged(it, numbers) }.toMutableList()
+        val sensor = numbers["lambda"]
+        val at = result.indexOfFirst { it.id == "lambda" }
+        if (mixture != null && sensor != null && at >= 0) {
+            val running = (numbers["rpm"] ?: 0.0) > 0
+            val warmIdle = running && (numbers["coolant"] ?: 0.0) >= 80 && (numbers["throttle"] ?: 0.0) <= 1.22
+            result.add(at + 1, mixture.reading(Math.round(sensor * 51).toInt(), running, warmIdle))
+        }
+        return result
     }
 
     /**

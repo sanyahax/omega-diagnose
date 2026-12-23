@@ -383,4 +383,18 @@ internal val translationTable: Map<String, Pair<String, String>> = mapOf(
         Pair("Reading from the device", "Чтение с устройства"),
     "Lesen" to
         Pair("Read", "Считать"),
+    "Gemisch" to
+        Pair("Mixture", "Смесь"),
+    "fett" to
+        Pair("rich", "богатая"),
+    "mager" to
+        Pair("lean", "бедная"),
+    "Motor aus" to
+        Pair("Engine off", "Двигатель выключен"),
+    "Sonde nicht aktiv: Spannung bleibt am Ruhewert" to
+        Pair("Sensor not active: voltage stays at its rest value", "Датчик не активен: напряжение остаётся на уровне покоя"),
+    "fett in %@ von %@ Messungen" to
+        Pair("rich in %@ of %@ readings", "богатая в %@ из %@ измерений"),
+    "Soll wechselnd (warm, Leerlauf)" to
+        Pair("Nominal: alternating (warm, idle)", "Норма: чередуется (прогрет, холостой ход)"),
 )

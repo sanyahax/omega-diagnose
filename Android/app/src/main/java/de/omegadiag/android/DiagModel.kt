@@ -26,6 +26,7 @@ import de.omegadiag.kw71.DiagnosticSession
 import de.omegadiag.kw71.KW71Error
 import de.omegadiag.kw71.L
 import de.omegadiag.kw71.MemoryBlock
+import de.omegadiag.kw71.MixtureTracker
 import de.omegadiag.kw71.Motronic15
 import de.omegadiag.kw71.OpcomSession
 import de.omegadiag.kw71.Reading
@@ -189,6 +190,7 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
         stop.set(false)
         queue.execute {
             try {
+                mixture.reset()
                 val session = makeSession(port, device)
                 session.trace = { line -> appendLog(line) }
                 session.connect()
@@ -347,11 +349,13 @@ class DiagModel(application: Application) : AndroidViewModel(application) {
 
     // Runs on the K-line thread
 
+    private val mixture = MixtureTracker()
+
     private fun pollLoop() {
         val session = session
         if (stop.get() || session == null) return
         try {
-            val values = Motronic15.poll(session)
+            val values = Motronic15.poll(session, mixture)
             main.post { if (status == Status.Connected) readings = values }
         } catch (error: KW71Error.Rejected) {
             // A control unit that refuses one value still keeps the session; try again next round.

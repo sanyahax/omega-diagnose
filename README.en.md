@@ -141,6 +141,17 @@ Comparing learned values: in the Mac and iPad apps “Remember this state” sto
 with the time, a note and the readings. On the next read, changed cells are marked orange; “Copy all”
 gives every state as text. Nothing in the control unit changes.
 
+Mixture: below the lambda sensor the app says “rich” or “lean” with the share among the last 15 readings.
+If the voltage stays at its rest value it says “Sensor not active”. The threshold (about 450 mV) comes from
+measurements on one Omega A; cars without a catalytic converter have a CO potentiometer on that input, and
+the line says nothing there.
+
+Mac app only: “Start recording” on the “Learned values” page writes the cells down round after round
+together with engine speed, throttle and sensor, with marks if wanted (“lights on”), and gives the result as
+a table. Some cells carry names derived from that (lambda integrator, idle control, overrun fuel cut).
+These assignments were measured on a single car and are not confirmed. The log is kept with times under
+`~/Library/Logs/Omega Diagnose`.
+
 Tests:
 
 ```sh

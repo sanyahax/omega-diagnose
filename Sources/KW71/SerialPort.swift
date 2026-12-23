@@ -3,10 +3,12 @@ import Foundation
 public enum SerialError: Error, CustomStringConvertible {
     case open(String, Int32)
     case io(String, Int32)
+    case stuck
 
     public var description: String {
         switch self {
         case .open(let path, let code): return L("Kann %@ nicht öffnen: %@", path, String(cString: strerror(code)))
+        case .stuck: return L("Der Adapter hängt am USB und nimmt keine Einstellungen an. Kabel am Mac abziehen und neu einstecken.")
         case .io(let what, let code): return L("%@ fehlgeschlagen: %@", what, String(cString: strerror(code)))
         }
     }
@@ -41,7 +43,12 @@ public final class PosixSerialPort: ByteLink {
         cfmakeraw(&t)
         t.c_cflag |= tcflag_t(CLOCAL | CREAD | CS8)
         t.c_cflag &= ~tcflag_t(PARENB | CSTOPB | CRTSCTS)
-        guard tcsetattr(fd, TCSANOW, &t) == 0 else { throw SerialError.io("tcsetattr", errno) }
+        guard tcsetattr(fd, TCSANOW, &t) == 0 else {
+            // Seen on a real OP-COM adapter: its USB chip stops answering the Mac, and then every program
+            // gets "Invalid argument" here, the system's own stty included. Only pulling the cable helped.
+            let code = errno
+            throw code == EINVAL ? SerialError.stuck : SerialError.io("tcsetattr", code)
+        }
         // Most KKL cables power their level shifter from DTR; RTS low keeps the L-line idle.
         var dtr = kTIOCM_DTR, rts = kTIOCM_RTS
         _ = ioctl(fd, kTIOCMBIS, &dtr)

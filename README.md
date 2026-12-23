@@ -142,6 +142,16 @@ Lernwerte vergleichen: In der Mac- und iPad-App speichert „Stand merken“ die
 Notiz und Messwerten. Beim nächsten Lesen sind geänderte Zellen orange markiert; „Alle kopieren“ gibt
 alle Stände als Text aus. Am Steuergerät ändert das nichts.
 
+Gemisch: Unter der Lambdasonde steht „fett“ oder „mager“ mit dem Anteil der letzten 15 Messungen. Bleibt
+die Spannung am Ruhewert, heißt es „Sonde nicht aktiv“. Die Schwelle (etwa 450 mV) stammt aus Messungen an
+einem Omega A; bei Autos ohne Kat hängt an dem Eingang ein CO-Poti, dort sagt die Zeile nichts aus.
+
+Nur in der Mac-App: „Aufzeichnung starten“ auf der Seite „Lernwerte“ schreibt die Zellen Runde für Runde
+zusammen mit Drehzahl, Drosselklappe und Sonde mit, auf Wunsch mit Marken („Licht an“), und gibt das als
+Tabelle aus. Einige Zellen tragen daraus abgeleitete Namen (Lambda-Integrator, Leerlaufregelung,
+Schubabschaltung). Diese Zuordnungen sind an einem einzigen Auto gemessen und nicht gesichert. Das
+Protokoll liegt mit Uhrzeiten unter `~/Library/Logs/Omega Diagnose`.
+
 Tests:
 
 ```sh
